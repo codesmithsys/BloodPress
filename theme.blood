@@ -9,8 +9,16 @@ pub fn layout(title: str, move main: str, show_sidebar: bool) -> http.Response n
     let desc = bloodpress.wp.option("blogdescription", "Just another BloodPress site")?
     let side = if show_sidebar { sidebar()? } else { "" }
     let full_title = if title.len() > 0 { "${title} &#8211; ${name}" } else { name }
-    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${full_title}</title><link rel=\"stylesheet\" href=\"/wp-content/themes/classic/style.css\"><style>${THEME_CSS}</style></head><body class=\"home blog wp-theme-classic\"><div id=\"page\" class=\"site\"><header id=\"masthead\" class=\"site-header\"><div class=\"site-branding\"><p class=\"site-title\"><a href=\"/\">${bloodpress.wp.esc(name)}</a></p><p class=\"site-description\">${bloodpress.wp.esc(desc)}</p></div><nav id=\"site-navigation\" class=\"main-navigation\"><ul><li><a href=\"/\">Home</a></li><li><a href=\"/?page_id=2\">Sample Page</a></li><li><a href=\"/?cat=1\">Uncategorized</a></li></ul></nav></header><div id=\"content\" class=\"site-content\"><div id=\"primary\" class=\"content-area\"><main id=\"main\" class=\"site-main\">${main}</main></div>${side}</div><footer id=\"colophon\" class=\"site-footer\"><div class=\"site-info\"><a href=\"https://bloodpress.org/\">Proudly powered by BloodPress</a></div></footer></div></body></html>"
+    let slug = active_slug()?
+    let theme_class = if slug == "classic" { "wp-theme-classic" } else { "wp-theme-classic wp-theme-fallback" }
+    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${full_title}</title><link rel=\"stylesheet\" href=\"/wp-content/themes/classic/style.css\"><style>${THEME_CSS}</style></head><body class=\"home blog ${theme_class}\"><div id=\"page\" class=\"site\"><header id=\"masthead\" class=\"site-header\"><div class=\"site-branding\"><p class=\"site-title\"><a href=\"/\">${bloodpress.wp.esc(name)}</a></p><p class=\"site-description\">${bloodpress.wp.esc(desc)}</p></div><nav id=\"site-navigation\" class=\"main-navigation\"><ul><li><a href=\"/\">Home</a></li><li><a href=\"/?page_id=2\">Sample Page</a></li><li><a href=\"/?cat=1\">Uncategorized</a></li></ul></nav></header><div id=\"content\" class=\"site-content\"><div id=\"primary\" class=\"content-area\"><main id=\"main\" class=\"site-main\">${main}</main></div>${side}</div><footer id=\"colophon\" class=\"site-footer\"><div class=\"site-info\"><a href=\"https://bloodpress.org/\">Proudly powered by BloodPress</a></div></footer></div></body></html>"
     bloodpress.wp.html(200u16, move html)
+}
+
+/// Slug of the active theme: the `bloodpress_active_theme` option, falling back to
+/// the bundled `classic` theme when unset or invalid.
+pub fn active_slug() -> str needs { sql.Db } fails { sql.Error } {
+    bloodpress.wp.option("bloodpress_active_theme", "classic")?
 }
 
 /// Sidebar with search, categories, and meta widgets.
@@ -92,4 +100,11 @@ pub fn page_header(label: str) -> str {
 pub fn not_found() -> http.Response needs { sql.Db } fails { sql.Error } {
     let main = "<section class=\"error-404 not-found\"><header class=\"page-header\"><h1 class=\"page-title\">Oops! That page can&rsquo;t be found.</h1></header><div class=\"page-content\"><p>It looks like nothing was found at this location. Maybe try a search?</p>${search_form()}</div></section>"
     layout("Page not found", move main, true)?
+}
+
+test "default active theme is classic" {
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.sys.SystemFs, sql.sqlite.Memory, crypto.awslc.Sys, crypto.awslc.Live } {
+        bloodpress.db.migrate()?
+        assert bloodpress.theme.active_slug()? == "classic"
+    }
 }

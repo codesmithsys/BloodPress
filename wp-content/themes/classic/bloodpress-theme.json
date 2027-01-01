@@ -1,0 +1,9 @@
+{
+  "slug": "classic",
+  "name": "BloodPress Classic",
+  "version": "0.1.0",
+  "description": "The default BloodPress theme: magazine-style layout with serif titles, sidebar widgets, and comment support.",
+  "author": "BloodPress",
+  "templates": ["index", "single", "page", "archive", "404"],
+  "style": "style.css"
+}
