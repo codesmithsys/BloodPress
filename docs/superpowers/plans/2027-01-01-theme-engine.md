@@ -90,7 +90,7 @@ Test valid manifest, duplicate slug, invalid slug, absolute and traversal templa
 
 - [ ] **Step 3: Implement manifest validation and bounded file access**
 
-Store canonical slugs in `wp_themes`; do not enumerate arbitrary filesystem folders. Resolve every path by joining the constant themes root and validated slug, normalize it, require `std.path.is_under_in(resolved, theme_root)`, and read using `read_regular_bounded_nofollow` with a 256 KiB per-file cap. Seed/register classic and starter idempotently during migration.
+Store canonical slugs in `wp_themes`; do not enumerate arbitrary filesystem folders. Resolve every path by joining the constant themes root and validated slug, normalize it, require `std.path.is_under_in(std.path.host_flavor(), resolved, theme_root)`, and read using `read_regular_bounded_nofollow` with a 256 KiB per-file cap. Seed/register classic and starter idempotently during migration.
 
 - [ ] **Step 4: Create classic and starter template assets**
 
@@ -184,7 +184,7 @@ blood check
 blood test --engine native
 blood build bloodpress.main -o bloodpress.exe
 git add admin.blood site.blood themes.blood
- git commit -m "feat: add Appearance theme manager and editor"
+git commit -m "feat: add Appearance theme manager and editor"
 ```
 
 ### Task 5: Document native theme contract and verify integration
