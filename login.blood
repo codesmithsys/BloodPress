@@ -1,28 +1,28 @@
 namespace bloodpress.login
 
-/// BloodPress `wp-login.php` — sign-in form, authentication, and logout.
-const LOGIN_CSS: str = "*{box-sizing:border-box}html,body{margin:0;padding:0}body{background:#f0f0f1;color:#3c434a;font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen-Sans,Ubuntu,Cantarell,'Helvetica Neue',sans-serif}a{color:#2271b1;text-decoration:none}a:hover{text-decoration:underline}#login{width:320px;margin:8vh auto 40px}#login h1{text-align:center;margin:0 0 24px}#loginform,.message{background:#fff;border:1px solid #dcdcde;padding:26px 24px;box-shadow:0 1px 2px rgba(0,0,0,.04)}.message{margin-bottom:16px;border-left:4px solid #00a32a;padding:12px}.message.error{border-left-color:#d63638;color:#8a2426}label{display:block;font-weight:600;margin:0 0 4px}input[type=text],input[type=password]{width:100%;padding:8px 10px;border:1px solid #8c8f94;border-radius:4px;font:inherit;margin-bottom:16px}input:focus{outline:2px solid #2271b1;border-color:#2271b1}.forgetmenot{display:flex;align-items:center;gap:6px;margin:0 0 18px;font-weight:400}.forgetmenot input{margin:0}.wp-submit{width:100%;padding:10px 14px;background:#2271b1;color:#fff;border:1px solid #135e96;border-radius:4px;font:inherit;font-weight:600;cursor:pointer}.wp-submit:hover{background:#135e96}#nav{text-align:center;margin-top:16px;color:#646970}#backtoblog{text-align:center;margin-top:12px}"
+/// BloodPress `bp-login.php` — sign-in form, authentication, and logout.
+const LOGIN_CSS: str = "*{box-sizing:border-box}html,body{margin:0;padding:0}body{background:#f0f0f1;color:#3c434a;font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen-Sans,Ubuntu,Cantarell,'Helvetica Neue',sans-serif}a{color:#2271b1;text-decoration:none}a:hover{text-decoration:underline}#login{width:320px;margin:8vh auto 40px}#login h1{text-align:center;margin:0 0 24px}#loginform,.message{background:#fff;border:1px solid #dcdcde;padding:26px 24px;box-shadow:0 1px 2px rgba(0,0,0,.04)}.message{margin-bottom:16px;border-left:4px solid #00a32a;padding:12px}.message.error{border-left-color:#d63638;color:#8a2426}label{display:block;font-weight:600;margin:0 0 4px}input[type=text],input[type=password]{width:100%;padding:8px 10px;border:1px solid #8c8f94;border-radius:4px;font:inherit;margin-bottom:16px}input:focus{outline:2px solid #2271b1;border-color:#2271b1}.forgetmenot{display:flex;align-items:center;gap:6px;margin:0 0 18px;font-weight:400}.forgetmenot input{margin:0}.bp-submit{width:100%;padding:10px 14px;background:#2271b1;color:#fff;border:1px solid #135e96;border-radius:4px;font:inherit;font-weight:600;cursor:pointer}.bp-submit:hover{background:#135e96}#nav{text-align:center;margin-top:16px;color:#646970}#backtoblog{text-align:center;margin-top:12px}"
 
 pub fn form(error: str, notice: str, redirect_to: str) -> http.Response needs { sql.Db } fails { sql.Error } {
-    let name = bloodpress.wp.option("blogname", "BloodPress")?
-    let err_html = if error.len() > 0 { "<div id=\"login_error\" class=\"message error\">${bloodpress.wp.esc(error)}</div>" } else { "" }
-    let notice_html = if notice.len() > 0 { "<div class=\"message\">${bloodpress.wp.esc(notice)}</div>" } else { "" }
-    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Log In &lsaquo; ${bloodpress.wp.esc(name)} &mdash; BloodPress</title><style>${LOGIN_CSS}</style></head><body class=\"login wp-core-ui\"><div id=\"login\"><h1>${bloodpress.install.WP_LOGO}</h1>${err_html}${notice_html}<form name=\"loginform\" id=\"loginform\" method=\"post\" action=\"/wp-login.php\"><p><label for=\"user_login\">Username or Email Address</label><input type=\"text\" name=\"log\" id=\"user_login\" class=\"input\" value=\"\" size=\"20\" autocomplete=\"username\" required></p><p><label for=\"user_pass\">Password</label><input type=\"password\" name=\"pwd\" id=\"user_pass\" class=\"input\" size=\"20\" autocomplete=\"current-password\" required></p><p class=\"forgetmenot\"><input name=\"rememberme\" type=\"checkbox\" id=\"rememberme\" value=\"forever\" checked><label for=\"rememberme\">Remember Me</label></p><input type=\"hidden\" name=\"redirect_to\" value=\"${bloodpress.wp.esc_attr(redirect_to)}\"><p class=\"submit\"><button type=\"submit\" class=\"wp-submit\" id=\"wp-submit\">Log In</button></p></form><p id=\"nav\"><a href=\"/wp-login.php?action=lostpassword\">Lost your password?</a></p><p id=\"backtoblog\"><a href=\"/\">&larr; Back to ${bloodpress.wp.esc(name)}</a></p></div></body></html>"
-    bloodpress.wp.html(200u16, move html)
+    let name = bloodpress.bp.option("blogname", "BloodPress")?
+    let err_html = if error.len() > 0 { "<div id=\"login_error\" class=\"message error\">${bloodpress.bp.esc(error)}</div>" } else { "" }
+    let notice_html = if notice.len() > 0 { "<div class=\"message\">${bloodpress.bp.esc(notice)}</div>" } else { "" }
+    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Log In &lsaquo; ${bloodpress.bp.esc(name)} &mdash; BloodPress</title><style>${LOGIN_CSS}</style></head><body class=\"login bp-core-ui\"><div id=\"login\"><h1>${bloodpress.install.BP_LOGO}</h1>${err_html}${notice_html}<form name=\"loginform\" id=\"loginform\" method=\"post\" action=\"/bp-login.php\"><p><label for=\"user_login\">Username or Email Address</label><input type=\"text\" name=\"log\" id=\"user_login\" class=\"input\" value=\"\" size=\"20\" autocomplete=\"username\" required></p><p><label for=\"user_pass\">Password</label><input type=\"password\" name=\"pwd\" id=\"user_pass\" class=\"input\" size=\"20\" autocomplete=\"current-password\" required></p><p class=\"forgetmenot\"><input name=\"rememberme\" type=\"checkbox\" id=\"rememberme\" value=\"forever\" checked><label for=\"rememberme\">Remember Me</label></p><input type=\"hidden\" name=\"redirect_to\" value=\"${bloodpress.bp.esc_attr(redirect_to)}\"><p class=\"submit\"><button type=\"submit\" class=\"bp-submit\" id=\"bp-submit\">Log In</button></p></form><p id=\"nav\"><a href=\"/bp-login.php?action=lostpassword\">Lost your password?</a></p><p id=\"backtoblog\"><a href=\"/\">&larr; Back to ${bloodpress.bp.esc(name)}</a></p></div></body></html>"
+    bloodpress.bp.html(200u16, move html)
 }
 
-/// Authenticate credentials, create a session cookie, redirect to wp-admin.
+/// Authenticate credentials, create a session cookie, redirect to bp-admin.
 pub fn submit(body: [u8]) -> http.Response needs { sql.Db, std.sys.Random, crypto.Crypto } fails { sql.Error, crypto.Error, std.os.Errno, std.Malformed } {
-    let pairs = bloodpress.wp.body_pairs(body)
-    let login = bloodpress.wp.field(pairs, "log")
-    let password = bloodpress.wp.field(pairs, "pwd")
-    let redirect_to = bloodpress.wp.field(pairs, "redirect_to")
-    let target = if redirect_to.len() > 0 { redirect_to } else { "/wp-admin/" }
+    let pairs = bloodpress.bp.body_pairs(body)
+    let login = bloodpress.bp.field(pairs, "log")
+    let password = bloodpress.bp.field(pairs, "pwd")
+    let redirect_to = bloodpress.bp.field(pairs, "redirect_to")
+    let target = if redirect_to.len() > 0 { redirect_to } else { "/bp-admin/" }
     match bloodpress.users.authenticate(login, password)? {
         .Some(u) => {
             let token = bloodpress.session.create(u.id)?
-            let cookie = bloodpress.wp.login_cookie(token, false)?
-            bloodpress.wp.redirect_cookie(target, cookie)
+            let cookie = bloodpress.bp.login_cookie(token, false)?
+            bloodpress.bp.redirect_cookie(target, cookie)
         }
         .None => form("Error: Invalid username or password.", "", target)?
     }
@@ -31,6 +31,6 @@ pub fn submit(body: [u8]) -> http.Response needs { sql.Db, std.sys.Random, crypt
 /// Clear the session and redirect to the login screen.
 pub fn logout(cookie_header: Option<str>) -> http.Response needs { sql.Db } fails { sql.Error } {
     bloodpress.session.destroy(cookie_header)?
-    let cookie = bloodpress.wp.login_cookie("", true)?
-    bloodpress.wp.redirect_cookie("/wp-login.php?loggedout=true", cookie)
+    let cookie = bloodpress.bp.login_cookie("", true)?
+    bloodpress.bp.redirect_cookie("/bp-login.php?loggedout=true", cookie)
 }

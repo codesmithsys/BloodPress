@@ -1,6 +1,6 @@
 namespace bloodpress.session
 
-/// BloodPress-style login sessions stored in `wp_usermeta` (`session_tokens`).
+/// BloodPress-style login sessions stored in `bp_usermeta` (`session_tokens`).
 /// Cookie value: `<user_id>|<random 48-char hex token>`.
 @derive(sql.Row)
 struct MetaRow {
@@ -16,17 +16,17 @@ pub fn create(user_id: i64) -> str needs { sql.Db, std.sys.Random } fails { sql.
     let token = std.enc.hex_str(raw)
     let line = "${token}|${user_id}\n"
     let row = sql.query_opt<MetaRow>(
-        "SELECT umeta_id, user_id, meta_key, meta_value FROM wp_usermeta WHERE user_id = ? AND meta_key = '_bp_sessions'",
+        "SELECT umeta_id, user_id, meta_key, meta_value FROM bp_usermeta WHERE user_id = ? AND meta_key = '_bp_sessions'",
         [sql.int(user_id)],
     )?
     match row {
         .Some(m) => {
             let val = "${m.meta_value ?? ""}${line}"
-            let _ = sql.exec("UPDATE wp_usermeta SET meta_value = ? WHERE umeta_id = ?", [sql.text(val), sql.int(m.umeta_id)])?
+            let _ = sql.exec("UPDATE bp_usermeta SET meta_value = ? WHERE umeta_id = ?", [sql.text(val), sql.int(m.umeta_id)])?
         }
         .None => {
             let _ = sql.exec(
-                "INSERT INTO wp_usermeta(user_id, meta_key, meta_value) VALUES(?, '_bp_sessions', ?)",
+                "INSERT INTO bp_usermeta(user_id, meta_key, meta_value) VALUES(?, '_bp_sessions', ?)",
                 [sql.int(user_id), sql.text(line)],
             )?
         }
@@ -38,7 +38,7 @@ pub fn create(user_id: i64) -> str needs { sql.Db, std.sys.Random } fails { sql.
 pub fn current_user(cookie_header: Option<str>) -> Option<bloodpress.users.User> needs { sql.Db } fails { sql.Error } {
     match cookie_header {
         .Some(header) => {
-            let name = bloodpress.wp.cookie_name()?
+            let name = bloodpress.bp.cookie_name()?
             match http.Cookie.get(header, name) {
                 .Some(value) => {
                     let parts = value.split("|")
@@ -65,7 +65,7 @@ pub fn current_user(cookie_header: Option<str>) -> Option<bloodpress.users.User>
 
 fn token_valid(user_id: i64, token: str) -> bool needs { sql.Db } fails { sql.Error } {
     let row = sql.query_opt<MetaRow>(
-        "SELECT umeta_id, user_id, meta_key, meta_value FROM wp_usermeta WHERE user_id = ? AND meta_key = '_bp_sessions'",
+        "SELECT umeta_id, user_id, meta_key, meta_value FROM bp_usermeta WHERE user_id = ? AND meta_key = '_bp_sessions'",
         [sql.int(user_id)],
     )?
     match row {
@@ -85,14 +85,14 @@ fn token_valid(user_id: i64, token: str) -> bool needs { sql.Db } fails { sql.Er
 pub fn destroy(cookie_header: Option<str>) needs { sql.Db } fails { sql.Error } {
     match cookie_header {
         .Some(header) => {
-            let name = bloodpress.wp.cookie_name()?
+            let name = bloodpress.bp.cookie_name()?
             match http.Cookie.get(header, name) {
                 .Some(value) => {
                     let parts = value.split("|")
                     let uid = try { std.text.parse_i64(parts.get(0) ?? "")? } catch { _ => 0i64 }
                     let token = parts.get(1) ?? ""
                     let row = sql.query_opt<MetaRow>(
-                        "SELECT umeta_id, user_id, meta_key, meta_value FROM wp_usermeta WHERE user_id = ? AND meta_key = '_bp_sessions'",
+                        "SELECT umeta_id, user_id, meta_key, meta_value FROM bp_usermeta WHERE user_id = ? AND meta_key = '_bp_sessions'",
                         [sql.int(uid)],
                     )?
                     match row {
@@ -104,7 +104,7 @@ pub fn destroy(cookie_header: Option<str>) needs { sql.Db } fails { sql.Error } 
                                     kept.push("\n")
                                 }
                             }
-                            let _ = sql.exec("UPDATE wp_usermeta SET meta_value = ? WHERE umeta_id = ?", [sql.text(kept), sql.int(m.umeta_id)])?
+                            let _ = sql.exec("UPDATE bp_usermeta SET meta_value = ? WHERE umeta_id = ?", [sql.text(kept), sql.int(m.umeta_id)])?
                         }
                         .None => {}
                     }

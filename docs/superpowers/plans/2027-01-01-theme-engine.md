@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- A theme is a directory under `wp-content/themes/<slug>/` with a `bloodpress-theme.json` manifest, HTML template files, optional `style.css`, and partials.
+- A theme is a directory under `bp-content/themes/<slug>/` with a `bloodpress-theme.json` manifest, HTML template files, optional `style.css`, and partials.
 - Template syntax: `{{site.title}}`, `{{{post.content}}}`, `{{> partial/header}}`, `{{#each posts}}...{{/each}}`.
 - Ordinary substitutions are HTML-escaped; raw HTML is permitted only for already-sanitized BloodPress post content.
 - Resolve the template hierarchy: `front-page` → `home`/`archive`/`single`/`page` → `singular` → `index`; category/tag/author/search and `404` templates override general templates when present.
@@ -49,7 +49,7 @@ Also assert raw substitution of `site.title`, unknown keys, malformed/unclosed b
 
 - [ ] **Step 3: Implement a bounded deterministic parser**
 
-Parse only the four documented constructs. Resolve variable paths from the explicit context allowlist; escape regular values with `bloodpress.wp.esc`; permit raw output only when the resolved value is flagged safe and the path is exactly `post.content`. Resolve partial names against a preloaded per-theme map; cap template bytes at 256 KiB, partial depth at 8, and each loop collection at 100 items. Unknown constructs return a rendering error, not raw text.
+Parse only the four documented constructs. Resolve variable paths from the explicit context allowlist; escape regular values with `bloodpress.bp.esc`; permit raw output only when the resolved value is flagged safe and the path is exactly `post.content`. Resolve partial names against a preloaded per-theme map; cap template bytes at 256 KiB, partial depth at 8, and each loop collection at 100 items. Unknown constructs return a rendering error, not raw text.
 
 - [ ] **Step 4: Run `blood check` and all tests; ensure parser tests pass**
 
@@ -65,22 +65,22 @@ git commit -m "feat: add safe BloodPress template renderer"
 **Files:**
 - Create: `themes.blood`
 - Modify: `db.blood`
-- Create: `wp-content/themes/classic/bloodpress-theme.json`
-- Create: `wp-content/themes/classic/index.html`
-- Create: `wp-content/themes/classic/single.html`
-- Create: `wp-content/themes/classic/page.html`
-- Create: `wp-content/themes/classic/archive.html`
-- Create: `wp-content/themes/classic/404.html`
-- Create: `wp-content/themes/classic/partials/header.html`
-- Create: `wp-content/themes/classic/partials/footer.html`
-- Create: `wp-content/themes/classic/style.css`
-- Create: equivalent starter-theme files under `wp-content/themes/starter/`
+- Create: `bp-content/themes/classic/bloodpress-theme.json`
+- Create: `bp-content/themes/classic/index.html`
+- Create: `bp-content/themes/classic/single.html`
+- Create: `bp-content/themes/classic/page.html`
+- Create: `bp-content/themes/classic/archive.html`
+- Create: `bp-content/themes/classic/404.html`
+- Create: `bp-content/themes/classic/partials/header.html`
+- Create: `bp-content/themes/classic/partials/footer.html`
+- Create: `bp-content/themes/classic/style.css`
+- Create: equivalent starter-theme files under `bp-content/themes/starter/`
 - Test: inline Blood tests in `themes.blood`
 
 **Interfaces:**
 - `Theme { slug: str, name: str, version: str, description: str, templates: Vec<str>, active: bool }`.
 - `themes.list()`, `themes.get(slug)`, `themes.activate(slug)`, `themes.create_from_starter(slug, name)`, `themes.read_template(slug, declared_name)`.
-- Add `wp_themes(slug PRIMARY KEY, name, version, description, manifest_json, installed_at)`; use `wp_options` for `bloodpress_active_theme`.
+- Add `bp_themes(slug PRIMARY KEY, name, version, description, manifest_json, installed_at)`; use `bp_options` for `bloodpress_active_theme`.
 
 - [ ] **Step 1: Add failing manifest/catalog tests**
 
@@ -90,7 +90,7 @@ Test valid manifest, duplicate slug, invalid slug, absolute and traversal templa
 
 - [ ] **Step 3: Implement manifest validation and bounded file access**
 
-Store canonical slugs in `wp_themes`; do not enumerate arbitrary filesystem folders. Resolve every path by joining the constant themes root and validated slug, normalize it, require `std.path.is_under_in(std.path.host_flavor(), resolved, theme_root)`, and read using `read_regular_bounded_nofollow` with a 256 KiB per-file cap. Seed/register classic and starter idempotently during migration.
+Store canonical slugs in `bp_themes`; do not enumerate arbitrary filesystem folders. Resolve every path by joining the constant themes root and validated slug, normalize it, require `std.path.is_under_in(std.path.host_flavor(), resolved, theme_root)`, and read using `read_regular_bounded_nofollow` with a 256 KiB per-file cap. Seed/register classic and starter idempotently during migration.
 
 - [ ] **Step 4: Create classic and starter template assets**
 
@@ -101,11 +101,11 @@ Move the current header/navigation/footer/CSS and public post/comment markup int
 - [ ] **Step 6: Commit**
 
 ```powershell
-git add themes.blood db.blood wp-content/themes
+git add themes.blood db.blood bp-content/themes
 git commit -m "feat: add BloodPress theme packages and catalog"
 ```
 
-### Task 3: Implement WordPress-style hierarchy and migrate frontend routes
+### Task 3: Implement BloodPress-style hierarchy and migrate frontend routes
 
 **Files:**
 - Modify: `template.blood`
@@ -133,7 +133,7 @@ Keep HTTP routes and query-based permalinks unchanged. Do not interpolate databa
 
 - [ ] **Step 4: Add public stylesheet route**
 
-Add `GET /wp-content/themes/{slug}/style.css`, require an installed slug and declared stylesheet, serve `text/css; charset=utf-8`, reject path-like slugs, and set an explicit cache policy.
+Add `GET /bp-content/themes/{slug}/style.css`, require an installed slug and declared stylesheet, serve `text/css; charset=utf-8`, reject path-like slugs, and set an explicit cache policy.
 
 - [ ] **Step 5: Verify all frontend page contexts over HTTP**
 
@@ -157,10 +157,10 @@ git commit -m "feat: render frontend through theme hierarchy"
 - Test: inline route tests and live HTTP checks
 
 **Interfaces:**
-- `GET /wp-admin/themes.php`: authenticated installed-theme cards, active badge, Preview, Activate, Create Theme.
-- `POST /wp-admin/themes.php`: action `activate` or `create`, validated form nonce, validated `slug`/`name`.
-- `GET /wp-admin/theme-editor.php?theme=<slug>&file=<declared>`: authenticated editor for declared HTML/CSS only.
-- `POST /wp-admin/theme-editor.php`: nonce-protected write via `Fs.write_atomic`; no manifest editing and no unrecognized filename.
+- `GET /bp-admin/themes.php`: authenticated installed-theme cards, active badge, Preview, Activate, Create Theme.
+- `POST /bp-admin/themes.php`: action `activate` or `create`, validated form nonce, validated `slug`/`name`.
+- `GET /bp-admin/theme-editor.php?theme=<slug>&file=<declared>`: authenticated editor for declared HTML/CSS only.
+- `POST /bp-admin/theme-editor.php`: nonce-protected write via `Fs.write_atomic`; no manifest editing and no unrecognized filename.
 - Preview is an authenticated query param `bp_theme_preview=<slug>` used only for the requesting admin and does not change the global active option.
 
 - [ ] **Step 1: Add failing tests for activation, permission, nonce, invalid theme slug, preview isolation, and editor path allowlist**

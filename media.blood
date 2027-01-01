@@ -130,9 +130,9 @@ pub fn get_attachment(id: i64) -> Option<AttachmentInfo> needs { sql.Db } fails 
     match post {
         .Some(p) => {
             if p.post_type != "attachment" { return Option<AttachmentInfo>.None }
-            let path = bloodpress.postmeta.get(id, "_wp_attached_file")?
-            let mime = bloodpress.postmeta.get(id, "_wp_attachment_mime_type")?
-            let name = bloodpress.postmeta.get(id, "_wp_attachment_original_name")?
+            let path = bloodpress.postmeta.get(id, "_bp_attached_file")?
+            let mime = bloodpress.postmeta.get(id, "_bp_attachment_mime_type")?
+            let name = bloodpress.postmeta.get(id, "_bp_attachment_original_name")?
             Option<AttachmentInfo>.Some(AttachmentInfo {
                 id: p.id,
                 filename: name ?? p.post_title,
@@ -155,9 +155,9 @@ pub fn list_attachments(page: i64, per_page: i64) -> Vec<AttachmentInfo> needs {
     let idx = 0i64
     for p in posts {
         if idx >= start && idx < end {
-            let path = bloodpress.postmeta.get(p.id, "_wp_attached_file")?
-            let mime = bloodpress.postmeta.get(p.id, "_wp_attachment_mime_type")?
-            let name = bloodpress.postmeta.get(p.id, "_wp_attachment_original_name")?
+            let path = bloodpress.postmeta.get(p.id, "_bp_attached_file")?
+            let mime = bloodpress.postmeta.get(p.id, "_bp_attachment_mime_type")?
+            let name = bloodpress.postmeta.get(p.id, "_bp_attachment_original_name")?
             result.push(AttachmentInfo {
                 id: p.id,
                 filename: (name ?? p.post_title).clone(),
@@ -174,7 +174,7 @@ pub fn list_attachments(page: i64, per_page: i64) -> Vec<AttachmentInfo> needs {
 
 /// Count attachments.
 pub fn count_attachments() -> i64 needs { sql.Db } fails { sql.Error } {
-    sql.scalar_opt<i64>("SELECT COUNT(*) FROM wp_posts WHERE post_type = 'attachment'", [])?.unwrap_or(0)
+    sql.scalar_opt<i64>("SELECT COUNT(*) FROM bp_posts WHERE post_type = 'attachment'", [])?.unwrap_or(0)
 }
 
 /// Save an uploaded file and create an attachment record.
@@ -198,12 +198,12 @@ pub fn save_upload(user_id: i64, filename: str, mime_type: str, file_bytes: [u8]
     let now = std.time.format_rfc3339(std.time.Timestamp { ns: std.time.wall_ns() })
     let year = now[0..4]
     let month = now[5..7]
-    let dir = "wp-content/uploads/${year}/${month}"
+    let dir = "bp-content/uploads/${year}/${month}"
     let full_path = "${dir}/${stored_name}"
 
-    let _ = try { std.sys.Fs.create_dir("wp-content")? } catch { _ => () }
-    let _ = try { std.sys.Fs.create_dir("wp-content/uploads")? } catch { _ => () }
-    let _ = try { std.sys.Fs.create_dir("wp-content/uploads/${year}")? } catch { _ => () }
+    let _ = try { std.sys.Fs.create_dir("bp-content")? } catch { _ => () }
+    let _ = try { std.sys.Fs.create_dir("bp-content/uploads")? } catch { _ => () }
+    let _ = try { std.sys.Fs.create_dir("bp-content/uploads/${year}")? } catch { _ => () }
     let _ = try { std.sys.Fs.create_dir(dir)? } catch { _ => () }
 
     std.sys.Fs.write_atomic(full_path, file_bytes)?
@@ -211,9 +211,9 @@ pub fn save_upload(user_id: i64, filename: str, mime_type: str, file_bytes: [u8]
     let safe_name = sanitize_filename(filename)
     let post_id = bloodpress.posts.create(user_id, safe_name, "", "attachment")?
 
-    bloodpress.postmeta.set(post_id, "_wp_attached_file", full_path)?
-    bloodpress.postmeta.set(post_id, "_wp_attachment_mime_type", mime_type)?
-    bloodpress.postmeta.set(post_id, "_wp_attachment_original_name", safe_name)?
+    bloodpress.postmeta.set(post_id, "_bp_attached_file", full_path)?
+    bloodpress.postmeta.set(post_id, "_bp_attachment_mime_type", mime_type)?
+    bloodpress.postmeta.set(post_id, "_bp_attachment_original_name", safe_name)?
 
     post_id
 }
@@ -233,7 +233,7 @@ pub fn delete_attachment(id: i64) needs { sql.Db } fails { sql.Error } {
 /// Verify a relative path is contained under the uploads root.
 pub fn is_contained(path: str) -> bool {
     if path.contains("..") { return false }
-    if !path.starts_with("wp-content/uploads/") { return false }
+    if !path.starts_with("bp-content/uploads/") { return false }
     true
 }
 

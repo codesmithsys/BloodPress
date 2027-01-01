@@ -1,6 +1,6 @@
 namespace bloodpress.hooks
 
-/// WordPress-style actions and filters (plugin/theme extension points).
+/// BloodPress-style actions and filters (plugin/theme extension points).
 /// A registered callback for an action or filter.
 @derive(sql.Row)
 pub struct Hook {
@@ -14,7 +14,7 @@ pub struct Hook {
 /// Register an action callback.
 pub fn add_action(hook_name: str, callback: str, priority: i64, accepted_args: i64) needs { sql.Db } fails { sql.Error } {
     let _ = sql.exec(
-        "INSERT INTO wp_hooks(hook_name, callback, priority, accepted_args, hook_type) VALUES(?, ?, ?, ?, 'action')",
+        "INSERT INTO bp_hooks(hook_name, callback, priority, accepted_args, hook_type) VALUES(?, ?, ?, ?, 'action')",
         [sql.text(hook_name), sql.text(callback), sql.int(priority), sql.int(accepted_args)],
     )?
 }
@@ -22,7 +22,7 @@ pub fn add_action(hook_name: str, callback: str, priority: i64, accepted_args: i
 /// Register a filter callback.
 pub fn add_filter(hook_name: str, callback: str, priority: i64, accepted_args: i64) needs { sql.Db } fails { sql.Error } {
     let _ = sql.exec(
-        "INSERT INTO wp_hooks(hook_name, callback, priority, accepted_args, hook_type) VALUES(?, ?, ?, ?, 'filter')",
+        "INSERT INTO bp_hooks(hook_name, callback, priority, accepted_args, hook_type) VALUES(?, ?, ?, ?, 'filter')",
         [sql.text(hook_name), sql.text(callback), sql.int(priority), sql.int(accepted_args)],
     )?
 }
@@ -30,17 +30,17 @@ pub fn add_filter(hook_name: str, callback: str, priority: i64, accepted_args: i
 /// List callbacks for a hook, ordered by priority.
 pub fn callbacks(hook_name: str, hook_type: str) -> Vec<Hook> needs { sql.Db } fails { sql.Error } {
     sql.query_as<Hook>(
-        "SELECT id, hook_name, callback, priority, accepted_args FROM wp_hooks WHERE hook_name = ? AND hook_type = ? ORDER BY priority ASC, id ASC",
+        "SELECT id, hook_name, callback, priority, accepted_args FROM bp_hooks WHERE hook_name = ? AND hook_type = ? ORDER BY priority ASC, id ASC",
         [sql.text(hook_name), sql.text(hook_type)],
     )?
 }
 
 /// Remove all callbacks for a hook.
 pub fn remove_all(hook_name: str, hook_type: str) needs { sql.Db } fails { sql.Error } {
-    let _ = sql.exec("DELETE FROM wp_hooks WHERE hook_name = ? AND hook_type = ?", [sql.text(hook_name), sql.text(hook_type)])?
+    let _ = sql.exec("DELETE FROM bp_hooks WHERE hook_name = ? AND hook_type = ?", [sql.text(hook_name), sql.text(hook_type)])?
 }
 
 /// Count registered callbacks.
 pub fn count(hook_name: str, hook_type: str) -> i64 needs { sql.Db } fails { sql.Error } {
-    sql.scalar_opt<i64>("SELECT COUNT(*) FROM wp_hooks WHERE hook_name = ? AND hook_type = ?", [sql.text(hook_name), sql.text(hook_type)])?.unwrap_or(0)
+    sql.scalar_opt<i64>("SELECT COUNT(*) FROM bp_hooks WHERE hook_name = ? AND hook_type = ?", [sql.text(hook_name), sql.text(hook_type)])?.unwrap_or(0)
 }

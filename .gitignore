@@ -6,7 +6,7 @@ bp-out.txt
 bp-err.txt
 
 # User-uploaded media and generated content
-wp-content/uploads/
+bp-content/uploads/
 
 # Build / native artifacts
 *.obj

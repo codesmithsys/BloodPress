@@ -1,6 +1,6 @@
 namespace bloodpress.config
 
-/// Site options — the BloodPress equivalent of BloodPress `wp_options`.
+/// Site options — the BloodPress equivalent of BloodPress `bp_options`.
 @derive(sql.Row)
 pub struct SiteOption {
     pub option_name: str
@@ -9,7 +9,7 @@ pub struct SiteOption {
 
 /// Read one option by name.
 pub fn get(key: str) -> Option<str> needs { sql.Db } fails { sql.Error } {
-    let row = sql.query_opt<SiteOption>("SELECT option_name, option_value FROM wp_options WHERE option_name = ?", [sql.text(key)])?
+    let row = sql.query_opt<SiteOption>("SELECT option_name, option_value FROM bp_options WHERE option_name = ?", [sql.text(key)])?
     match row {
         .Some(r) => .Some(r.option_value)
         .None => .None
@@ -27,12 +27,12 @@ pub fn get_or_default(key: str, fallback: str) -> str needs { sql.Db } fails { s
 /// Upsert one option.
 pub fn set(key: str, value: str) needs { sql.Db } fails { sql.Error } {
     let _ = sql.exec(
-        "INSERT INTO wp_options(option_name, option_value, autoload) VALUES(?, ?, 1) ON CONFLICT(option_name) DO UPDATE SET option_value = excluded.option_value",
+        "INSERT INTO bp_options(option_name, option_value, autoload) VALUES(?, ?, 1) ON CONFLICT(option_name) DO UPDATE SET option_value = excluded.option_value",
         [sql.text(key), sql.text(value)],
     )?
 }
 
 /// Count loaded options (smoke check for tests and startup).
 pub fn count() -> u64 needs { sql.Db } fails { sql.Error } {
-    sql.scalar_opt<u64>("SELECT COUNT(*) FROM wp_options", [])?.unwrap_or(0)
+    sql.scalar_opt<u64>("SELECT COUNT(*) FROM bp_options", [])?.unwrap_or(0)
 }

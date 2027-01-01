@@ -13,7 +13,7 @@ pub struct Term {
 /// Fetch one term by id.
 pub fn get(id: i64) -> Option<Term> needs { sql.Db } fails { sql.Error } {
     sql.query_opt<Term>(
-        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM wp_terms t JOIN wp_term_taxonomy tt ON tt.term_id = t.id WHERE t.id = ?",
+        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM bp_terms t JOIN bp_term_taxonomy tt ON tt.term_id = t.id WHERE t.id = ?",
         [sql.int(id)],
     )?
 }
@@ -21,7 +21,7 @@ pub fn get(id: i64) -> Option<Term> needs { sql.Db } fails { sql.Error } {
 /// List all terms in one taxonomy.
 pub fn list(taxonomy: str) -> Vec<Term> needs { sql.Db } fails { sql.Error } {
     sql.query_as<Term>(
-        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM wp_terms t JOIN wp_term_taxonomy tt ON tt.term_id = t.id WHERE tt.taxonomy = ? ORDER BY t.name",
+        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM bp_terms t JOIN bp_term_taxonomy tt ON tt.term_id = t.id WHERE tt.taxonomy = ? ORDER BY t.name",
         [sql.text(taxonomy)],
     )?
 }
@@ -29,28 +29,28 @@ pub fn list(taxonomy: str) -> Vec<Term> needs { sql.Db } fails { sql.Error } {
 /// Create a term in a taxonomy (idempotent on slug).
 pub fn create(name: str, taxonomy: str) -> i64 needs { sql.Db } fails { sql.Error } {
     let slug = bloodpress.posts.slugify(name)
-    let existing = sql.scalar_opt<i64>("SELECT id FROM wp_terms WHERE slug = ?", [sql.text(slug)])?
+    let existing = sql.scalar_opt<i64>("SELECT id FROM bp_terms WHERE slug = ?", [sql.text(slug)])?
     if existing is .Some(id) {
         id
     } else {
-        let _ = sql.exec("INSERT INTO wp_terms(name, slug) VALUES(?, ?)", [sql.text(name), sql.text(slug)])?
-        let term_id = sql.scalar_opt<i64>("SELECT id FROM wp_terms WHERE slug = ?", [sql.text(slug)])?.unwrap_or(0)
-        let _ = sql.exec("INSERT INTO wp_term_taxonomy(term_id, taxonomy) VALUES(?, ?)", [sql.int(term_id), sql.text(taxonomy)])?
+        let _ = sql.exec("INSERT INTO bp_terms(name, slug) VALUES(?, ?)", [sql.text(name), sql.text(slug)])?
+        let term_id = sql.scalar_opt<i64>("SELECT id FROM bp_terms WHERE slug = ?", [sql.text(slug)])?.unwrap_or(0)
+        let _ = sql.exec("INSERT INTO bp_term_taxonomy(term_id, taxonomy) VALUES(?, ?)", [sql.int(term_id), sql.text(taxonomy)])?
         term_id
     }
 }
 
 /// Assign a term to a post.
 pub fn assign(post_id: i64, term_id: i64) needs { sql.Db } fails { sql.Error } {
-    let tt = sql.scalar_opt<i64>("SELECT term_taxonomy_id FROM wp_term_taxonomy WHERE term_id = ?", [sql.int(term_id)])?
+    let tt = sql.scalar_opt<i64>("SELECT term_taxonomy_id FROM bp_term_taxonomy WHERE term_id = ?", [sql.int(term_id)])?
     if tt is .Some(tt_id) {
         let exists = sql.scalar_opt<i64>(
-            "SELECT term_taxonomy_id FROM wp_term_relationships WHERE object_id = ? AND term_taxonomy_id = ?",
+            "SELECT term_taxonomy_id FROM bp_term_relationships WHERE object_id = ? AND term_taxonomy_id = ?",
             [sql.int(post_id), sql.int(tt_id)],
         )?
         if exists is .None {
-            let _ = sql.exec("INSERT INTO wp_term_relationships(object_id, term_taxonomy_id) VALUES(?, ?)", [sql.int(post_id), sql.int(tt_id)])?
-            let _ = sql.exec("UPDATE wp_term_taxonomy SET count = count + 1 WHERE term_taxonomy_id = ?", [sql.int(tt_id)])?
+            let _ = sql.exec("INSERT INTO bp_term_relationships(object_id, term_taxonomy_id) VALUES(?, ?)", [sql.int(post_id), sql.int(tt_id)])?
+            let _ = sql.exec("UPDATE bp_term_taxonomy SET count = count + 1 WHERE term_taxonomy_id = ?", [sql.int(tt_id)])?
         }
     }
 }
@@ -58,7 +58,7 @@ pub fn assign(post_id: i64, term_id: i64) needs { sql.Db } fails { sql.Error } {
 /// Terms assigned to one post in a taxonomy.
 pub fn for_post(post_id: i64, taxonomy: str) -> Vec<Term> needs { sql.Db } fails { sql.Error } {
     sql.query_as<Term>(
-        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM wp_terms t JOIN wp_term_taxonomy tt ON tt.term_id = t.id JOIN wp_term_relationships tr ON tr.term_taxonomy_id = tt.term_taxonomy_id WHERE tr.object_id = ? AND tt.taxonomy = ? ORDER BY t.name",
+        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM bp_terms t JOIN bp_term_taxonomy tt ON tt.term_id = t.id JOIN bp_term_relationships tr ON tr.term_taxonomy_id = tt.term_taxonomy_id WHERE tr.object_id = ? AND tt.taxonomy = ? ORDER BY t.name",
         [sql.int(post_id), sql.text(taxonomy)],
     )?
 }

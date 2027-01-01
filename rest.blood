@@ -1,8 +1,8 @@
 namespace bloodpress.rest
 
-/// BloodPress REST API (`/wp-json/wp/v2/*`) — minimal JSON rendering.
+/// BloodPress REST API (`/bp-json/bp/v2/*`) — minimal JSON rendering.
 pub fn index() -> str {
-    "{\"name\":\"BloodPress\",\"description\":\"Just another BloodPress site\",\"url\":\"http://localhost:8090\",\"home\":\"http://localhost:8090\",\"namespaces\":[\"wp/v2\"],\"routes\":{\"/wp/v2/posts\":{\"namespace\":\"wp/v2\",\"methods\":[\"GET\",\"POST\"]},\"/wp/v2/pages\":{\"namespace\":\"wp/v2\",\"methods\":[\"GET\"]},\"/wp/v2/comments\":{\"namespace\":\"wp/v2\",\"methods\":[\"GET\"]},\"/wp/v2/categories\":{\"namespace\":\"wp/v2\",\"methods\":[\"GET\"]},\"/wp/v2/tags\":{\"namespace\":\"wp/v2\",\"methods\":[\"GET\"]},\"/wp/v2/users\":{\"namespace\":\"wp/v2\",\"methods\":[\"GET\"]},\"/wp/v2/settings\":{\"namespace\":\"wp/v2\",\"methods\":[\"GET\"]}}}"
+    "{\"name\":\"BloodPress\",\"description\":\"Just another BloodPress site\",\"url\":\"http://localhost:8090\",\"home\":\"http://localhost:8090\",\"namespaces\":[\"bp/v2\"],\"routes\":{\"/bp/v2/posts\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\",\"POST\"]},\"/bp/v2/pages\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/comments\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/categories\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/tags\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/users\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/settings\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]}}}"
 }
 
 pub fn posts_list() -> str needs { sql.Db } fails { sql.Error } {
@@ -30,7 +30,7 @@ fn post_json(p: bloodpress.posts.Post) -> str needs { sql.Db } fails { sql.Error
         .Some(u) => u.display_name
         .None => "admin"
     }
-    "{\"id\":${p.id},\"title\":{\"rendered\":\"${bloodpress.wp.json_esc(p.post_title)}\"},\"content\":{\"rendered\":\"${bloodpress.wp.json_esc(p.post_content)}\"},\"status\":\"${bloodpress.wp.json_esc(p.post_status)}\",\"type\":\"${bloodpress.wp.json_esc(p.post_type)}\",\"slug\":\"${bloodpress.wp.json_esc(p.post_name)}\",\"date\":\"${bloodpress.wp.json_esc(p.post_date)}\",\"author\":${p.post_author},\"author_name\":\"${bloodpress.wp.json_esc(author)}\",\"comment_count\":${p.comment_count},\"link\":\"http://localhost:8090/?p=${p.id}\"}"
+    "{\"id\":${p.id},\"title\":{\"rendered\":\"${bloodpress.bp.json_esc(p.post_title)}\"},\"content\":{\"rendered\":\"${bloodpress.bp.json_esc(p.post_content)}\"},\"status\":\"${bloodpress.bp.json_esc(p.post_status)}\",\"type\":\"${bloodpress.bp.json_esc(p.post_type)}\",\"slug\":\"${bloodpress.bp.json_esc(p.post_name)}\",\"date\":\"${bloodpress.bp.json_esc(p.post_date)}\",\"author\":${p.post_author},\"author_name\":\"${bloodpress.bp.json_esc(author)}\",\"comment_count\":${p.comment_count},\"link\":\"http://localhost:8090/?p=${p.id}\"}"
 }
 
 pub fn pages_list() -> str needs { sql.Db } fails { sql.Error } {
@@ -60,7 +60,7 @@ pub fn comments_list() -> str needs { sql.Db } fails { sql.Error } {
     for c in all {
         if !first { out.push(",") }
         first = false
-        out.push("{\"id\":${c.comment_id},\"post\":${c.comment_post_id},\"author\":\"${bloodpress.wp.json_esc(c.comment_author)}\",\"content\":{\"rendered\":\"${bloodpress.wp.json_esc(c.comment_content)}\"},\"status\":\"${bloodpress.wp.json_esc(c.comment_status)}\",\"date\":\"${bloodpress.wp.json_esc(c.comment_date)}\"}")
+        out.push("{\"id\":${c.comment_id},\"post\":${c.comment_post_id},\"author\":\"${bloodpress.bp.json_esc(c.comment_author)}\",\"content\":{\"rendered\":\"${bloodpress.bp.json_esc(c.comment_content)}\"},\"status\":\"${bloodpress.bp.json_esc(c.comment_status)}\",\"date\":\"${bloodpress.bp.json_esc(c.comment_date)}\"}")
     }
     out.push("]")
     out
@@ -73,7 +73,7 @@ pub fn categories_list() -> str needs { sql.Db } fails { sql.Error } {
     for t in terms {
         if !first { out.push(",") }
         first = false
-        out.push("{\"id\":${t.id},\"name\":\"${bloodpress.wp.json_esc(t.name)}\",\"slug\":\"${bloodpress.wp.json_esc(t.slug)}\",\"count\":${t.count}}")
+        out.push("{\"id\":${t.id},\"name\":\"${bloodpress.bp.json_esc(t.name)}\",\"slug\":\"${bloodpress.bp.json_esc(t.slug)}\",\"count\":${t.count}}")
     }
     out.push("]")
     out
@@ -86,7 +86,7 @@ pub fn tags_list() -> str needs { sql.Db } fails { sql.Error } {
     for t in terms {
         if !first { out.push(",") }
         first = false
-        out.push("{\"id\":${t.id},\"name\":\"${bloodpress.wp.json_esc(t.name)}\",\"slug\":\"${bloodpress.wp.json_esc(t.slug)}\",\"count\":${t.count}}")
+        out.push("{\"id\":${t.id},\"name\":\"${bloodpress.bp.json_esc(t.name)}\",\"slug\":\"${bloodpress.bp.json_esc(t.slug)}\",\"count\":${t.count}}")
     }
     out.push("]")
     out
@@ -99,7 +99,7 @@ pub fn users_list() -> str needs { sql.Db } fails { sql.Error } {
     for u in users {
         if !first { out.push(",") }
         first = false
-        out.push("{\"id\":${u.id},\"name\":\"${bloodpress.wp.json_esc(u.display_name)}\",\"username\":\"${bloodpress.wp.json_esc(u.user_login)}\",\"email\":\"${bloodpress.wp.json_esc(u.user_email)}\",\"roles\":[\"${bloodpress.wp.json_esc(u.role)}\"]}")
+        out.push("{\"id\":${u.id},\"name\":\"${bloodpress.bp.json_esc(u.display_name)}\",\"username\":\"${bloodpress.bp.json_esc(u.user_login)}\",\"email\":\"${bloodpress.bp.json_esc(u.user_email)}\",\"roles\":[\"${bloodpress.bp.json_esc(u.role)}\"]}")
     }
     out.push("]")
     out
@@ -108,15 +108,15 @@ pub fn users_list() -> str needs { sql.Db } fails { sql.Error } {
 pub fn settings(user: Option<bloodpress.users.User>) -> str needs { sql.Db } fails { sql.Error } {
     match user {
         .Some(u) => {
-            let blogname = bloodpress.wp.option("blogname", "BloodPress")?
-            let blogdescription = bloodpress.wp.option("blogdescription", "Just another BloodPress site")?
-            let siteurl = bloodpress.wp.option("siteurl", "http://localhost:8090")?
-            let admin_email = bloodpress.wp.option("admin_email", "")?
-            let date_format = bloodpress.wp.option("date_format", "F j, Y")?
-            let time_format = bloodpress.wp.option("time_format", "g:i a")?
-            let timezone = bloodpress.wp.option("timezone_string", "UTC")?
-            let ppp = bloodpress.wp.option("posts_per_page", "10")?
-            "{\"title\":\"${bloodpress.wp.json_esc(blogname)}\",\"description\":\"${bloodpress.wp.json_esc(blogdescription)}\",\"url\":\"${bloodpress.wp.json_esc(siteurl)}\",\"email\":\"${bloodpress.wp.json_esc(admin_email)}\",\"timezone\":\"${bloodpress.wp.json_esc(timezone)}\",\"date_format\":\"${bloodpress.wp.json_esc(date_format)}\",\"time_format\":\"${bloodpress.wp.json_esc(time_format)}\",\"posts_per_page\":${ppp}}"
+            let blogname = bloodpress.bp.option("blogname", "BloodPress")?
+            let blogdescription = bloodpress.bp.option("blogdescription", "Just another BloodPress site")?
+            let siteurl = bloodpress.bp.option("siteurl", "http://localhost:8090")?
+            let admin_email = bloodpress.bp.option("admin_email", "")?
+            let date_format = bloodpress.bp.option("date_format", "F j, Y")?
+            let time_format = bloodpress.bp.option("time_format", "g:i a")?
+            let timezone = bloodpress.bp.option("timezone_string", "UTC")?
+            let ppp = bloodpress.bp.option("posts_per_page", "10")?
+            "{\"title\":\"${bloodpress.bp.json_esc(blogname)}\",\"description\":\"${bloodpress.bp.json_esc(blogdescription)}\",\"url\":\"${bloodpress.bp.json_esc(siteurl)}\",\"email\":\"${bloodpress.bp.json_esc(admin_email)}\",\"timezone\":\"${bloodpress.bp.json_esc(timezone)}\",\"date_format\":\"${bloodpress.bp.json_esc(date_format)}\",\"time_format\":\"${bloodpress.bp.json_esc(time_format)}\",\"posts_per_page\":${ppp}}"
         }
         .None => "{\"code\":\"rest_forbidden\",\"message\":\"Sorry, you are not allowed to do that.\"}"
     }
@@ -144,7 +144,7 @@ pub fn delete_post(id: i64) -> str needs { sql.Db } fails { sql.Error } {
 
 pub fn create_comment(post_id: i64, author: str, email: str, content: str) -> str needs { sql.Db, std.sys.Clock } fails { sql.Error } {
     let id = bloodpress.comments.create_with_status(post_id, author, email, content, "approve")?
-    "{\"id\":${id},\"post\":${post_id},\"author\":\"${bloodpress.wp.json_esc(author)}\",\"content\":{\"rendered\":\"${bloodpress.wp.json_esc(content)}\"},\"status\":\"approve\"}"
+    "{\"id\":${id},\"post\":${post_id},\"author\":\"${bloodpress.bp.json_esc(author)}\",\"content\":{\"rendered\":\"${bloodpress.bp.json_esc(content)}\"},\"status\":\"approve\"}"
 }
 
 pub fn delete_comment(id: i64) -> str needs { sql.Db } fails { sql.Error } {
@@ -154,7 +154,7 @@ pub fn delete_comment(id: i64) -> str needs { sql.Db } fails { sql.Error } {
 
 pub fn update_comment(id: i64, status: str, content: str) -> str needs { sql.Db } fails { sql.Error } {
     if content.len() > 0 {
-        let _ = sql.exec("UPDATE wp_comments SET comment_content = ? WHERE comment_id = ?", [sql.text(content), sql.int(id)])?
+        let _ = sql.exec("UPDATE bp_comments SET comment_content = ? WHERE comment_id = ?", [sql.text(content), sql.int(id)])?
     }
     if status.len() > 0 {
         bloodpress.comments.set_status(id, status)?

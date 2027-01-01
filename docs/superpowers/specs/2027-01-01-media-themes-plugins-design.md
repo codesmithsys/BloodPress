@@ -13,18 +13,18 @@
 
 ## Explicit non-goals
 
-- Execute PHP themes or plugins or promise compatibility with the WordPress PHP ecosystem.
+- Execute PHP themes or plugins or promise compatibility with the BloodPress PHP ecosystem.
 - Upload and dynamically execute arbitrary plugin binaries/source code.
 - Accept executable, HTML, SVG, or archive media by default.
-- Implement unrelated WordPress gaps such as multisite, cron, mail, Gutenberg, or a full PHP compatibility runtime.
+- Implement unrelated BloodPress gaps such as multisite, cron, mail, Gutenberg, or a full PHP compatibility runtime.
 
 ## 1. Media library
 
 ### Storage and data model
 
-- Store files under `wp-content/uploads/YYYY/MM/` beneath a configured BloodPress content root.
+- Store files under `bp-content/uploads/YYYY/MM/` beneath a configured BloodPress content root.
 - Generate storage names server-side; retain the original filename only as metadata. Normalize and validate all paths and never derive a path directly from an untrusted filename.
-- Represent each upload as an attachment in `wp_posts` (`post_type = 'attachment'`) and store MIME type, byte size, original filename, and generated relative path in `wp_postmeta`.
+- Represent each upload as an attachment in `bp_posts` (`post_type = 'attachment'`) and store MIME type, byte size, original filename, and generated relative path in `bp_postmeta`.
 - Create the required content directory at startup or at first upload, without overwriting existing user files.
 
 ### Upload and serving
@@ -40,7 +40,7 @@
 
 ### Theme package format
 
-- A theme is a directory under `wp-content/themes/<slug>/` with a `bloodpress-theme.json` manifest, HTML template files, optional `style.css`, and partials.
+- A theme is a directory under `bp-content/themes/<slug>/` with a `bloodpress-theme.json` manifest, HTML template files, optional `style.css`, and partials.
 - The JSON manifest declares a validated slug, display name, version, description, and supported template files. Theme files are not Blood code and cannot invoke arbitrary functions.
 - Ship the existing classic appearance as the default `classic` theme and a starter theme as a second installed theme.
 - Allow admins to create a theme from the starter scaffold and edit its approved template/CSS files through Appearance. Validate slugs, file names, and writes; prohibit path traversal and writes outside a theme directory.
@@ -63,7 +63,7 @@
 
 - Define a compile-time registry of BloodPress extension descriptors: stable id, name, version, description, declared capabilities, and lifecycle/handler dispatch.
 - A plugin's code is compiled into the BloodPress executable. Adding a new plugin requires a Blood package/registry change and rebuild/restart; there is no runtime source or binary upload.
-- Persist activation state in `wp_options` as `bloodpress_plugin_<id>_active`. Only registered plugins can be toggled. Disabled plugins' registered handlers/hooks/routes must not run; invalid or missing IDs return a clear error.
+- Persist activation state in `bp_options` as `bloodpress_plugin_<id>_active`. Only registered plugins can be toggled. Disabled plugins' registered handlers/hooks/routes must not run; invalid or missing IDs return a clear error.
 - The admin Plugins screen shows compiled extensions, version, description, capabilities, and active state, with activate/deactivate actions and confirmation/notice feedback.
 - Include one small sample extension to validate discovery, lifecycle, and activation gating. Integrate extension callbacks with the existing hooks facility through explicit compiled dispatch, rather than pretending a database string can dynamically call arbitrary code.
 
@@ -76,8 +76,8 @@
 
 ## Data and migrations
 
-- Store attachment metadata in the existing `wp_posts`/`wp_postmeta` tables and add indexes needed for media queries using additive, repeatable migrations.
-- Store the active theme and plugin states in `wp_options`; do not create redundant activation tables.
+- Store attachment metadata in the existing `bp_posts`/`bp_postmeta` tables and add indexes needed for media queries using additive, repeatable migrations.
+- Store the active theme and plugin states in `bp_options`; do not create redundant activation tables.
 - Keep existing BloodPress database files readable and preserve posts, users, comments, terms, and options during upgrades.
 
 ## Verification and acceptance criteria
@@ -97,7 +97,7 @@
 ### Whole app
 - `blood check`, full `blood test`, and native build must pass.
 - End-to-end install/login, then media/theme/plugin flows verified over HTTP on port 8090.
-- Update README and in-product help to distinguish BloodPress-native themes and compiled Blood extensions from PHP WordPress compatibility.
+- Update README and in-product help to distinguish BloodPress-native themes and compiled Blood extensions from PHP BloodPress compatibility.
 
 ## Implementation order
 

@@ -2,15 +2,16 @@ namespace bloodpress.db
 
 /// BloodPress database schema — the BloodPress core tables.
 pub fn migrate() needs { sql.Db } fails { sql.Error } {
+    rename_legacy_tables()?
     sql.exec_script("""
-        CREATE TABLE IF NOT EXISTS wp_options (
+        CREATE TABLE IF NOT EXISTS bp_options (
             option_id INTEGER PRIMARY KEY AUTOINCREMENT,
             option_name TEXT NOT NULL UNIQUE,
             option_value TEXT NOT NULL,
             autoload INTEGER NOT NULL DEFAULT 1
         );
 
-        CREATE TABLE IF NOT EXISTS wp_users (
+        CREATE TABLE IF NOT EXISTS bp_users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_login TEXT NOT NULL UNIQUE,
             user_pass TEXT NOT NULL,
@@ -20,14 +21,14 @@ pub fn migrate() needs { sql.Db } fails { sql.Error } {
             role TEXT NOT NULL DEFAULT 'subscriber'
         );
 
-        CREATE TABLE IF NOT EXISTS wp_usermeta (
+        CREATE TABLE IF NOT EXISTS bp_usermeta (
             umeta_id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
             meta_key TEXT NOT NULL,
             meta_value TEXT
         );
 
-        CREATE TABLE IF NOT EXISTS wp_posts (
+        CREATE TABLE IF NOT EXISTS bp_posts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             post_author INTEGER NOT NULL,
             post_title TEXT NOT NULL,
@@ -41,20 +42,20 @@ pub fn migrate() needs { sql.Db } fails { sql.Error } {
             comment_count INTEGER NOT NULL DEFAULT 0
         );
 
-        CREATE TABLE IF NOT EXISTS wp_postmeta (
+        CREATE TABLE IF NOT EXISTS bp_postmeta (
             meta_id INTEGER PRIMARY KEY AUTOINCREMENT,
             post_id INTEGER NOT NULL,
             meta_key TEXT NOT NULL,
             meta_value TEXT
         );
 
-        CREATE TABLE IF NOT EXISTS wp_terms (
+        CREATE TABLE IF NOT EXISTS bp_terms (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             slug TEXT NOT NULL UNIQUE
         );
 
-        CREATE TABLE IF NOT EXISTS wp_term_taxonomy (
+        CREATE TABLE IF NOT EXISTS bp_term_taxonomy (
             term_taxonomy_id INTEGER PRIMARY KEY AUTOINCREMENT,
             term_id INTEGER NOT NULL,
             taxonomy TEXT NOT NULL,
@@ -63,20 +64,20 @@ pub fn migrate() needs { sql.Db } fails { sql.Error } {
             count INTEGER NOT NULL DEFAULT 0
         );
 
-        CREATE TABLE IF NOT EXISTS wp_term_relationships (
+        CREATE TABLE IF NOT EXISTS bp_term_relationships (
             object_id INTEGER NOT NULL,
             term_taxonomy_id INTEGER NOT NULL,
             term_order INTEGER NOT NULL DEFAULT 0
         );
 
-        CREATE TABLE IF NOT EXISTS wp_termmeta (
+        CREATE TABLE IF NOT EXISTS bp_termmeta (
             meta_id INTEGER PRIMARY KEY AUTOINCREMENT,
             term_id INTEGER NOT NULL,
             meta_key TEXT NOT NULL,
             meta_value TEXT
         );
 
-        CREATE TABLE IF NOT EXISTS wp_hooks (
+        CREATE TABLE IF NOT EXISTS bp_hooks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             hook_name TEXT NOT NULL,
             callback TEXT NOT NULL,
@@ -85,7 +86,7 @@ pub fn migrate() needs { sql.Db } fails { sql.Error } {
             hook_type TEXT NOT NULL DEFAULT 'action'
         );
 
-        CREATE TABLE IF NOT EXISTS wp_comments (
+        CREATE TABLE IF NOT EXISTS bp_comments (
             comment_id INTEGER PRIMARY KEY AUTOINCREMENT,
             comment_post_id INTEGER NOT NULL,
             comment_author TEXT NOT NULL,
@@ -97,7 +98,7 @@ pub fn migrate() needs { sql.Db } fails { sql.Error } {
             user_id INTEGER NOT NULL DEFAULT 0
         );
 
-        CREATE TABLE IF NOT EXISTS wp_nonces (
+        CREATE TABLE IF NOT EXISTS bp_nonces (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             token_digest TEXT NOT NULL UNIQUE,
             user_id INTEGER NOT NULL,
@@ -105,7 +106,63 @@ pub fn migrate() needs { sql.Db } fails { sql.Error } {
             expires_at INTEGER NOT NULL
         );
 
-        CREATE INDEX IF NOT EXISTS idx_wp_nonces_digest ON wp_nonces(token_digest);
-        CREATE INDEX IF NOT EXISTS idx_wp_nonces_expiry ON wp_nonces(expires_at);
+        CREATE INDEX IF NOT EXISTS idx_bp_nonces_digest ON bp_nonces(token_digest);
+        CREATE INDEX IF NOT EXISTS idx_bp_nonces_expiry ON bp_nonces(expires_at);
     """)?
+    migrate_legacy_data()?
+}
+
+/// Rename every legacy `wp_` table to its `bp_` equivalent, but only when the
+/// legacy table exists and the new one does not (so an already-migrated or fresh
+/// database is untouched). Table names are hard-coded constants, never user input.
+fn rename_legacy_tables() needs { sql.Db } fails { sql.Error } {
+    rename_legacy_table("wp_options", "bp_options")?
+    rename_legacy_table("wp_users", "bp_users")?
+    rename_legacy_table("wp_usermeta", "bp_usermeta")?
+    rename_legacy_table("wp_posts", "bp_posts")?
+    rename_legacy_table("wp_postmeta", "bp_postmeta")?
+    rename_legacy_table("wp_terms", "bp_terms")?
+    rename_legacy_table("wp_term_taxonomy", "bp_term_taxonomy")?
+    rename_legacy_table("wp_term_relationships", "bp_term_relationships")?
+    rename_legacy_table("wp_termmeta", "bp_termmeta")?
+    rename_legacy_table("wp_hooks", "bp_hooks")?
+    rename_legacy_table("wp_comments", "bp_comments")?
+    rename_legacy_table("wp_nonces", "bp_nonces")?
+}
+
+fn rename_legacy_table(old: str, new: str) needs { sql.Db } fails { sql.Error } {
+    let old_count = sql.scalar_opt<i64>(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
+        [sql.text(old)],
+    )?.unwrap_or(0)
+    let new_count = sql.scalar_opt<i64>(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
+        [sql.text(new)],
+    )?.unwrap_or(0)
+    if old_count > 0 && new_count == 0 {
+        let _ = sql.exec("ALTER TABLE ${old} RENAME TO ${new}", [])?
+    }
+}
+
+/// After the bp_ schema exists, rewrite legacy meta keys and stored content paths,
+/// and drop indexes that kept their old-prefix names after the table rename.
+fn migrate_legacy_data() needs { sql.Db } fails { sql.Error } {
+    let _ = sql.exec("DROP INDEX IF EXISTS idx_wp_nonces_digest", [])?
+    let _ = sql.exec("DROP INDEX IF EXISTS idx_wp_nonces_expiry", [])?
+    let _ = sql.exec(
+        "UPDATE bp_postmeta SET meta_key = replace(meta_key, '_wp', '_bp') WHERE meta_key LIKE '_wp%'",
+        [],
+    )?
+    let _ = sql.exec(
+        "UPDATE bp_postmeta SET meta_value = replace(meta_value, 'wp-content/', 'bp-content/') WHERE meta_value LIKE '%wp-content/%'",
+        [],
+    )?
+    let _ = sql.exec(
+        "UPDATE bp_options SET option_name = replace(option_name, 'wp_', 'bp_') WHERE option_name LIKE 'wp_%'",
+        [],
+    )?
+    let _ = sql.exec(
+        "UPDATE bp_posts SET post_content = replace(post_content, 'wp-content/', 'bp-content/') WHERE post_content LIKE '%wp-content/%'",
+        [],
+    )?
 }

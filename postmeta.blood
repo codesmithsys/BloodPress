@@ -1,6 +1,6 @@
 namespace bloodpress.postmeta
 
-/// Post metadata (wp_postmeta equivalent).
+/// Post metadata (bp_postmeta equivalent).
 @derive(sql.Row)
 pub struct PostMeta {
     pub meta_id: i64
@@ -11,29 +11,29 @@ pub struct PostMeta {
 
 /// Get a meta value for a post.
 pub fn get(post_id: i64, key: str) -> Option<str> needs { sql.Db } fails { sql.Error } {
-    sql.scalar_opt<str>("SELECT meta_value FROM wp_postmeta WHERE post_id = ? AND meta_key = ?", [sql.int(post_id), sql.text(key)])?
+    sql.scalar_opt<str>("SELECT meta_value FROM bp_postmeta WHERE post_id = ? AND meta_key = ?", [sql.int(post_id), sql.text(key)])?
 }
 
 /// Set a meta value (insert or update).
 pub fn set(post_id: i64, key: str, value: str) needs { sql.Db } fails { sql.Error } {
-    let existing = sql.scalar_opt<i64>("SELECT meta_id FROM wp_postmeta WHERE post_id = ? AND meta_key = ?", [sql.int(post_id), sql.text(key)])?
+    let existing = sql.scalar_opt<i64>("SELECT meta_id FROM bp_postmeta WHERE post_id = ? AND meta_key = ?", [sql.int(post_id), sql.text(key)])?
     match existing {
-        .Some(mid) => { let _ = sql.exec("UPDATE wp_postmeta SET meta_value = ? WHERE meta_id = ?", [sql.text(value), sql.int(mid)])? }
-        .None => { let _ = sql.exec("INSERT INTO wp_postmeta(post_id, meta_key, meta_value) VALUES(?, ?, ?)", [sql.int(post_id), sql.text(key), sql.text(value)])? }
+        .Some(mid) => { let _ = sql.exec("UPDATE bp_postmeta SET meta_value = ? WHERE meta_id = ?", [sql.text(value), sql.int(mid)])? }
+        .None => { let _ = sql.exec("INSERT INTO bp_postmeta(post_id, meta_key, meta_value) VALUES(?, ?, ?)", [sql.int(post_id), sql.text(key), sql.text(value)])? }
     }
 }
 
 /// Delete a meta key for a post.
 pub fn delete(post_id: i64, key: str) needs { sql.Db } fails { sql.Error } {
-    let _ = sql.exec("DELETE FROM wp_postmeta WHERE post_id = ? AND meta_key = ?", [sql.int(post_id), sql.text(key)])?
+    let _ = sql.exec("DELETE FROM bp_postmeta WHERE post_id = ? AND meta_key = ?", [sql.int(post_id), sql.text(key)])?
 }
 
 /// List all meta for a post.
 pub fn list(post_id: i64) -> Vec<PostMeta> needs { sql.Db } fails { sql.Error } {
-    sql.query_as<PostMeta>("SELECT meta_id, post_id, meta_key, meta_value FROM wp_postmeta WHERE post_id = ?", [sql.int(post_id)])?
+    sql.query_as<PostMeta>("SELECT meta_id, post_id, meta_key, meta_value FROM bp_postmeta WHERE post_id = ?", [sql.int(post_id)])?
 }
 
 /// Delete all meta for a post.
 pub fn delete_all(post_id: i64) needs { sql.Db } fails { sql.Error } {
-    let _ = sql.exec("DELETE FROM wp_postmeta WHERE post_id = ?", [sql.int(post_id)])?
+    let _ = sql.exec("DELETE FROM bp_postmeta WHERE post_id = ?", [sql.int(post_id)])?
 }

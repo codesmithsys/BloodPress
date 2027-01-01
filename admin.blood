@@ -1,7 +1,7 @@
 namespace bloodpress.admin
 
-/// BloodPress `wp-admin` — admin bar, sidebar, dashboard, content screens, and settings.
-const ADMIN_CSS: str = "*{box-sizing:border-box}html,body{margin:0;padding:0}body{background:#f0f0f1;color:#2c3338;font:13px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen-Sans,Ubuntu,Cantarell,'Helvetica Neue',sans-serif}a{color:#2271b1;text-decoration:none}a:hover{text-decoration:underline}#wpadminbar{position:fixed;top:0;left:0;right:0;height:32px;background:#1d2327;color:#f0f0f1;z-index:99999;font-size:13px;display:flex;align-items:center;justify-content:space-between;padding:0 12px}#wpadminbar a{color:#f0f0f1}#wpadminbar a:hover{color:#72aee6;text-decoration:none}#wpadminbar .wp-toolbar{display:flex;align-items:center;gap:18px}#wpadminbar .wp-logo{font-weight:700;font-size:15px;color:#fff}#wpadminbar .ab-item{display:inline-block;padding:0 6px;line-height:32px}#wpadminbar .ab-top-secondary{display:flex;align-items:center;gap:14px}#adminmenuback{position:fixed;top:32px;bottom:0;left:0;width:160px;background:#1d2327;z-index:20}#adminmenuwrap{position:fixed;top:32px;left:0;width:160px;bottom:0;overflow:auto;z-index:21}#adminmenu{list-style:none;margin:0;padding:8px 0}#adminmenu li a{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#a7aaad;font-size:13px;font-weight:500;line-height:1.4}#adminmenu li a:hover{background:#2c3338;color:#fff;text-decoration:none}#adminmenu li.current a,#adminmenu li.wp-has-current-submenu a{background:#2271b1;color:#fff}#adminmenu .menu-icon{width:18px;display:inline-block;text-align:center;font-size:14px}#adminmenu .awaiting-mod{background:#d63638;color:#fff;border-radius:10px;padding:1px 6px;font-size:10px;margin-left:auto}#wpbody{position:relative;margin-left:160px;padding-top:32px;min-height:100vh}#wpbody-content{padding:22px 24px 60px}.wrap{max-width:1200px}.wrap h1.wp-heading-inline{font-size:23px;font-weight:400;margin:0 12px 14px 0;display:inline-block}.page-title-action{display:inline-block;padding:5px 12px;border:1px solid #2271b1;border-radius:3px;color:#2271b1;background:#fff;font-size:13px;line-height:1.5}.page-title-action:hover{background:#f0f6fc}.notice{margin:12px 0 16px;padding:10px 12px;border-left:4px solid #2271b1;background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.04)}.notice-success{border-left-color:#00a32a}.notice-error{border-left-color:#d63638}.wp-list-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #dcdcde;margin:16px 0}.wp-list-table th,.wp-list-table td{padding:10px 12px;text-align:left;border-bottom:1px solid #f0f0f1;vertical-align:top}.wp-list-table thead th,.wp-list-table tfoot th{background:#f6f7f7;font-weight:600;color:#1d2327;border-bottom:1px solid #dcdcde}.wp-list-table tbody tr:hover{background:#f6f7f7}.wp-list-table .row-title{font-weight:600}.row-actions{color:#646970;font-size:12px;margin-top:3px}.row-actions a{color:#2271b1}.row-actions .trash{color:#b32d2e}.tablenav{display:flex;justify-content:space-between;align-items:center;margin:10px 0;color:#646970}.tablenav a{display:inline-block;padding:4px 10px;margin-right:4px;text-decoration:none}.tablenav a.current{background:#2271b1;color:#fff;border-radius:3px}.button{display:inline-block;padding:5px 14px;border:1px solid #8c8f94;border-radius:3px;background:#f6f7f7;color:#2c3338;font:inherit;cursor:pointer;line-height:1.5}.button:hover{background:#f0f0f1;border-color:#2271b1;color:#2271b1}.button-primary{background:#2271b1;border-color:#135e96;color:#fff;text-shadow:none}.button-primary:hover{background:#135e96;color:#fff}.postbox{background:#fff;border:1px solid #dcdcde;margin:0 0 18px}.postbox h2,.postbox .postbox-title{font-size:14px;font-weight:600;padding:10px 14px;border-bottom:1px solid #dcdcde;margin:0}.postbox .inside{padding:14px}.dashboard-widgets{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.form-table{width:100%;border-collapse:collapse;margin:0}.form-table th,.form-table td{padding:12px 10px;border-bottom:1px solid #f0f0f1;vertical-align:top;text-align:left}.form-table th{width:200px;font-weight:600}.form-table input[type=text],.form-table input[type=email],.form-table select{width:340px;max-width:100%;padding:6px 8px;border:1px solid #8c8f94;border-radius:3px;font:inherit}.editor-wrap{border:1px solid #dcdcde;background:#fff}.editor-tabs{padding:8px 14px;border-bottom:1px solid #dcdcde;background:#f6f7f7;color:#646970}.editor-tabs span{padding:4px 10px}.editor-tabs .active{background:#fff;border:1px solid #dcdcde;border-bottom-color:#fff;color:#1d2327}.editor-wrap input[name=post_title]{width:100%;border:0;border-bottom:1px solid #dcdcde;padding:14px 16px;font-size:24px;font-family:inherit;outline:0}.editor-wrap textarea{width:100%;min-height:340px;border:0;padding:16px;font:14px/1.6 Consolas,monospace;resize:vertical;outline:0}.submitbox{display:flex;align-items:center;justify-content:space-between;margin-top:16px}.misc-pub-section{padding:8px 0;color:#646970}.misc-pub-section select{padding:5px 8px;border:1px solid #8c8f94;border-radius:3px;font:inherit}.cat-checklist{list-style:none;margin:0;padding:0}.cat-checklist li{padding:3px 0}#footer{text-align:center;color:#646970;font-size:12px;padding:20px}#footer a{color:#2271b1}.at-a-glance{list-style:none;margin:0;padding:0;display:flex;gap:18px;flex-wrap:wrap}.at-a-glance li{min-width:90px;text-align:center}.at-a-glance .big{display:block;font-size:22px;color:#2271b1;font-weight:600}@media(max-width:900px){#adminmenuback,#adminmenuwrap{display:none}#wpbody{margin-left:0}.dashboard-widgets{grid-template-columns:1fr}}"
+/// BloodPress `bp-admin` — admin bar, sidebar, dashboard, content screens, and settings.
+const ADMIN_CSS: str = "*{box-sizing:border-box}html,body{margin:0;padding:0}body{background:#f0f0f1;color:#2c3338;font:13px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen-Sans,Ubuntu,Cantarell,'Helvetica Neue',sans-serif}a{color:#2271b1;text-decoration:none}a:hover{text-decoration:underline}#bpadminbar{position:fixed;top:0;left:0;right:0;height:32px;background:#1d2327;color:#f0f0f1;z-index:99999;font-size:13px;display:flex;align-items:center;justify-content:space-between;padding:0 12px}#bpadminbar a{color:#f0f0f1}#bpadminbar a:hover{color:#72aee6;text-decoration:none}#bpadminbar .bp-toolbar{display:flex;align-items:center;gap:18px}#bpadminbar .bp-logo{font-weight:700;font-size:15px;color:#fff}#bpadminbar .ab-item{display:inline-block;padding:0 6px;line-height:32px}#bpadminbar .ab-top-secondary{display:flex;align-items:center;gap:14px}#adminmenuback{position:fixed;top:32px;bottom:0;left:0;width:160px;background:#1d2327;z-index:20}#adminmenuwrap{position:fixed;top:32px;left:0;width:160px;bottom:0;overflow:auto;z-index:21}#adminmenu{list-style:none;margin:0;padding:8px 0}#adminmenu li a{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#a7aaad;font-size:13px;font-weight:500;line-height:1.4}#adminmenu li a:hover{background:#2c3338;color:#fff;text-decoration:none}#adminmenu li.current a,#adminmenu li.bp-has-current-submenu a{background:#2271b1;color:#fff}#adminmenu .menu-icon{width:18px;display:inline-block;text-align:center;font-size:14px}#adminmenu .awaiting-mod{background:#d63638;color:#fff;border-radius:10px;padding:1px 6px;font-size:10px;margin-left:auto}#bpbody{position:relative;margin-left:160px;padding-top:32px;min-height:100vh}#bpbody-content{padding:22px 24px 60px}.wrap{max-width:1200px}.wrap h1.bp-heading-inline{font-size:23px;font-weight:400;margin:0 12px 14px 0;display:inline-block}.page-title-action{display:inline-block;padding:5px 12px;border:1px solid #2271b1;border-radius:3px;color:#2271b1;background:#fff;font-size:13px;line-height:1.5}.page-title-action:hover{background:#f0f6fc}.notice{margin:12px 0 16px;padding:10px 12px;border-left:4px solid #2271b1;background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.04)}.notice-success{border-left-color:#00a32a}.notice-error{border-left-color:#d63638}.bp-list-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #dcdcde;margin:16px 0}.bp-list-table th,.bp-list-table td{padding:10px 12px;text-align:left;border-bottom:1px solid #f0f0f1;vertical-align:top}.bp-list-table thead th,.bp-list-table tfoot th{background:#f6f7f7;font-weight:600;color:#1d2327;border-bottom:1px solid #dcdcde}.bp-list-table tbody tr:hover{background:#f6f7f7}.bp-list-table .row-title{font-weight:600}.row-actions{color:#646970;font-size:12px;margin-top:3px}.row-actions a{color:#2271b1}.row-actions .trash{color:#b32d2e}.tablenav{display:flex;justify-content:space-between;align-items:center;margin:10px 0;color:#646970}.tablenav a{display:inline-block;padding:4px 10px;margin-right:4px;text-decoration:none}.tablenav a.current{background:#2271b1;color:#fff;border-radius:3px}.button{display:inline-block;padding:5px 14px;border:1px solid #8c8f94;border-radius:3px;background:#f6f7f7;color:#2c3338;font:inherit;cursor:pointer;line-height:1.5}.button:hover{background:#f0f0f1;border-color:#2271b1;color:#2271b1}.button-primary{background:#2271b1;border-color:#135e96;color:#fff;text-shadow:none}.button-primary:hover{background:#135e96;color:#fff}.postbox{background:#fff;border:1px solid #dcdcde;margin:0 0 18px}.postbox h2,.postbox .postbox-title{font-size:14px;font-weight:600;padding:10px 14px;border-bottom:1px solid #dcdcde;margin:0}.postbox .inside{padding:14px}.dashboard-widgets{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.form-table{width:100%;border-collapse:collapse;margin:0}.form-table th,.form-table td{padding:12px 10px;border-bottom:1px solid #f0f0f1;vertical-align:top;text-align:left}.form-table th{width:200px;font-weight:600}.form-table input[type=text],.form-table input[type=email],.form-table select{width:340px;max-width:100%;padding:6px 8px;border:1px solid #8c8f94;border-radius:3px;font:inherit}.editor-wrap{border:1px solid #dcdcde;background:#fff}.editor-tabs{padding:8px 14px;border-bottom:1px solid #dcdcde;background:#f6f7f7;color:#646970}.editor-tabs span{padding:4px 10px}.editor-tabs .active{background:#fff;border:1px solid #dcdcde;border-bottom-color:#fff;color:#1d2327}.editor-wrap input[name=post_title]{width:100%;border:0;border-bottom:1px solid #dcdcde;padding:14px 16px;font-size:24px;font-family:inherit;outline:0}.editor-wrap textarea{width:100%;min-height:340px;border:0;padding:16px;font:14px/1.6 Consolas,monospace;resize:vertical;outline:0}.submitbox{display:flex;align-items:center;justify-content:space-between;margin-top:16px}.misc-pub-section{padding:8px 0;color:#646970}.misc-pub-section select{padding:5px 8px;border:1px solid #8c8f94;border-radius:3px;font:inherit}.cat-checklist{list-style:none;margin:0;padding:0}.cat-checklist li{padding:3px 0}#footer{text-align:center;color:#646970;font-size:12px;padding:20px}#footer a{color:#2271b1}.at-a-glance{list-style:none;margin:0;padding:0;display:flex;gap:18px;flex-wrap:wrap}.at-a-glance li{min-width:90px;text-align:center}.at-a-glance .big{display:block;font-size:22px;color:#2271b1;font-weight:600}@media(max-width:900px){#adminmenuback,#adminmenuwrap{display:none}#bpbody{margin-left:0}.dashboard-widgets{grid-template-columns:1fr}}"
 
 /// Whether the visitor has a valid BloodPress session.
 pub fn current_user(cookie_header: Option<str>) -> Option<bloodpress.users.User> needs { sql.Db } fails { sql.Error } {
@@ -10,16 +10,16 @@ pub fn current_user(cookie_header: Option<str>) -> Option<bloodpress.users.User>
 
 /// Authenticated admin shell: admin bar, sidebar menu, and content area.
 pub fn shell(title: str, user: bloodpress.users.User, active: str, notice: str, move content: str) -> str needs { sql.Db } fails { sql.Error } {
-    let name = bloodpress.wp.option("blogname", "BloodPress")?
+    let name = bloodpress.bp.option("blogname", "BloodPress")?
     let pending = bloodpress.comments.list_all()?
     let hold_count = 0i64
     for c in pending {
         if c.comment_status == "hold" { hold_count = hold_count + 1i64 }
     }
     let badge = if hold_count > 0 { "<span class=\"awaiting-mod\">${hold_count}</span>" } else { "" }
-    let notice_html = if notice.len() > 0 { "<div id=\"message\" class=\"notice notice-success\"><p>${bloodpress.wp.esc(notice)}</p></div>" } else { "" }
+    let notice_html = if notice.len() > 0 { "<div id=\"message\" class=\"notice notice-success\"><p>${bloodpress.bp.esc(notice)}</p></div>" } else { "" }
     let menu = menu_items(active, badge)
-    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${bloodpress.wp.esc(title)} &lsaquo; ${bloodpress.wp.esc(name)} &mdash; BloodPress</title><style>${ADMIN_CSS}</style></head><body class=\"wp-admin wp-core-ui\"><div id=\"wpadminbar\"><div class=\"wp-toolbar\"><span class=\"wp-logo\">W</span><a class=\"ab-item\" href=\"/\">${bloodpress.wp.esc(name)}</a><a class=\"ab-item\" href=\"/wp-admin/\">Dashboard</a><a class=\"ab-item\" href=\"/wp-admin/post-new.php\">+ New</a><a class=\"ab-item\" href=\"/\">Visit Site</a></div><div class=\"ab-top-secondary\"><span class=\"ab-item\">Howdy, ${bloodpress.wp.esc(user.display_name)}</span><a class=\"ab-item\" href=\"/wp-admin/profile.php\">Profile</a><a class=\"ab-item\" href=\"/wp-login.php?action=logout\">Log Out</a></div></div><div id=\"adminmenuback\"></div><div id=\"adminmenuwrap\"><ul id=\"adminmenu\">${menu}</ul></div><div id=\"wpbody\"><div id=\"wpbody-content\"><div class=\"wrap\"><h1 class=\"wp-heading-inline\">${bloodpress.wp.esc(title)}</h1>${notice_html}${content}</div><div id=\"footer\">Thank you for creating with <a href=\"https://bloodpress.org/\">BloodPress</a> &mdash; BloodPress engine</div></div></div></body></html>"
+    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${bloodpress.bp.esc(title)} &lsaquo; ${bloodpress.bp.esc(name)} &mdash; BloodPress</title><style>${ADMIN_CSS}</style></head><body class=\"bp-admin bp-core-ui\"><div id=\"bpadminbar\"><div class=\"bp-toolbar\"><span class=\"bp-logo\">B</span><a class=\"ab-item\" href=\"/\">${bloodpress.bp.esc(name)}</a><a class=\"ab-item\" href=\"/bp-admin/\">Dashboard</a><a class=\"ab-item\" href=\"/bp-admin/post-new.php\">+ New</a><a class=\"ab-item\" href=\"/\">Visit Site</a></div><div class=\"ab-top-secondary\"><span class=\"ab-item\">Howdy, ${bloodpress.bp.esc(user.display_name)}</span><a class=\"ab-item\" href=\"/bp-admin/profile.php\">Profile</a><a class=\"ab-item\" href=\"/bp-login.php?action=logout\">Log Out</a></div></div><div id=\"adminmenuback\"></div><div id=\"adminmenuwrap\"><ul id=\"adminmenu\">${menu}</ul></div><div id=\"bpbody\"><div id=\"bpbody-content\"><div class=\"wrap\"><h1 class=\"bp-heading-inline\">${bloodpress.bp.esc(title)}</h1>${notice_html}${content}</div><div id=\"footer\">Thank you for creating with <a href=\"https://bloodpress.org/\">BloodPress</a> &mdash; BloodPress engine</div></div></div></body></html>"
     html
 }
 
@@ -30,20 +30,20 @@ fn menu_item(active: str, key: str, label: str, icon: str, href: str, extra: str
 
 fn menu_items(active: str, badge: str) -> str {
     let m = ""
-    m.push(menu_item(active, "index.php", "Dashboard", "&#9673;", "/wp-admin/", ""))
-    m.push(menu_item(active, "edit.php", "Posts", "&#9998;", "/wp-admin/edit.php", ""))
-    m.push(menu_item(active, "upload.php", "Media", "&#9711;", "/wp-admin/upload.php", ""))
-    m.push(menu_item(active, "link-manager.php", "Links", "&#128279;", "/wp-admin/link-manager.php", ""))
-    m.push(menu_item(active, "edit.php?post_type=page", "Pages", "&#9635;", "/wp-admin/edit.php?post_type=page", ""))
-    m.push(menu_item(active, "edit-comments.php", "Comments", "&#128172;", "/wp-admin/edit-comments.php", badge))
-    m.push(menu_item(active, "themes.php", "Appearance", "&#9670;", "/wp-admin/themes.php", ""))
-    m.push(menu_item(active, "plugins.php", "Plugins", "&#9881;", "/wp-admin/plugins.php", ""))
-    m.push(menu_item(active, "users.php", "Users", "&#128100;", "/wp-admin/users.php", ""))
-    m.push(menu_item(active, "options-general.php", "Settings", "&#9881;", "/wp-admin/options-general.php", ""))
+    m.push(menu_item(active, "index.php", "Dashboard", "&#9673;", "/bp-admin/", ""))
+    m.push(menu_item(active, "edit.php", "Posts", "&#9998;", "/bp-admin/edit.php", ""))
+    m.push(menu_item(active, "upload.php", "Media", "&#9711;", "/bp-admin/upload.php", ""))
+    m.push(menu_item(active, "link-manager.php", "Links", "&#128279;", "/bp-admin/link-manager.php", ""))
+    m.push(menu_item(active, "edit.php?post_type=page", "Pages", "&#9635;", "/bp-admin/edit.php?post_type=page", ""))
+    m.push(menu_item(active, "edit-comments.php", "Comments", "&#128172;", "/bp-admin/edit-comments.php", badge))
+    m.push(menu_item(active, "themes.php", "Appearance", "&#9670;", "/bp-admin/themes.php", ""))
+    m.push(menu_item(active, "plugins.php", "Plugins", "&#9881;", "/bp-admin/plugins.php", ""))
+    m.push(menu_item(active, "users.php", "Users", "&#128100;", "/bp-admin/users.php", ""))
+    m.push(menu_item(active, "options-general.php", "Settings", "&#9881;", "/bp-admin/options-general.php", ""))
     m
 }
 
-/// Dashboard (`/wp-admin/`).
+/// Dashboard (`/bp-admin/`).
 pub fn dashboard(user: bloodpress.users.User, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
     let posts = bloodpress.posts.list_all("post")?
     let pages = bloodpress.posts.list_all("page")?
@@ -53,37 +53,37 @@ pub fn dashboard(user: bloodpress.users.User, notice: str) -> http.Response need
     let recent = bloodpress.posts.list("post")?
     let rows = ""
     for p in recent {
-        rows.push("<tr><td><a class=\"row-title\" href=\"/wp-admin/post.php?post=${p.id}&amp;action=edit\">${bloodpress.wp.esc(p.post_title)}</a></td><td>${bloodpress.wp.format_date(p.post_date)}</td></tr>")
+        rows.push("<tr><td><a class=\"row-title\" href=\"/bp-admin/post.php?post=${p.id}&amp;action=edit\">${bloodpress.bp.esc(p.post_title)}</a></td><td>${bloodpress.bp.format_date(p.post_date)}</td></tr>")
     }
     let title = "Dashboard"
-    let content = "<div class=\"dashboard-widgets\"><div><div class=\"postbox\"><h2>At a Glance</h2><div class=\"inside\"><ul class=\"at-a-glance\"><li><a href=\"/wp-admin/edit.php\"><span class=\"big\">${posts.len()}</span>Posts</a></li><li><a href=\"/wp-admin/edit.php?post_type=page\"><span class=\"big\">${pages.len()}</span>Pages</a></li><li><a href=\"/wp-admin/edit-comments.php\"><span class=\"big\">${comments.len()}</span>Comments</a></li><li><a href=\"/wp-admin/edit-tags.php?taxonomy=category\"><span class=\"big\">${cats.len()}</span>Categories</a></li><li><a href=\"/wp-admin/edit-tags.php?taxonomy=post_tag\"><span class=\"big\">${tags.len()}</span>Tags</a></li></ul></div></div><div class=\"postbox\"><h2>Quick Draft</h2><div class=\"inside\"><form method=\"post\" action=\"/wp-admin/post-new.php\"><input type=\"hidden\" name=\"post_type\" value=\"post\"><p><input type=\"text\" name=\"post_title\" placeholder=\"Title\" style=\"width:100%;padding:7px;border:1px solid #8c8f94\" required></p><p><textarea name=\"post_content\" placeholder=\"What&#8217;s on your mind?\" rows=\"4\" style=\"width:100%;padding:7px;border:1px solid #8c8f94\" required></textarea></p><p><input type=\"hidden\" name=\"post_status\" value=\"publish\"><button class=\"button button-primary\" type=\"submit\">Save Draft</button></p></form></div></div></div><div><div class=\"postbox\"><h2>Your Recent Posts</h2><div class=\"inside\"><table class=\"wp-list-table widefat striped\"><thead><tr><th>Title</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div></div><div class=\"postbox\"><h2>Welcome to BloodPress</h2><div class=\"inside\"><p>Hello, ${bloodpress.wp.esc(user.display_name)}! Your site is powered by BloodPress, rewritten in Blood.</p><p><a class=\"button\" href=\"/\">Visit Site</a> <a class=\"button\" href=\"/wp-json/\">REST API</a> <a class=\"button\" href=\"/wp-admin/options-general.php\">Settings</a></p></div></div></div></div>"
+    let content = "<div class=\"dashboard-widgets\"><div><div class=\"postbox\"><h2>At a Glance</h2><div class=\"inside\"><ul class=\"at-a-glance\"><li><a href=\"/bp-admin/edit.php\"><span class=\"big\">${posts.len()}</span>Posts</a></li><li><a href=\"/bp-admin/edit.php?post_type=page\"><span class=\"big\">${pages.len()}</span>Pages</a></li><li><a href=\"/bp-admin/edit-comments.php\"><span class=\"big\">${comments.len()}</span>Comments</a></li><li><a href=\"/bp-admin/edit-tags.php?taxonomy=category\"><span class=\"big\">${cats.len()}</span>Categories</a></li><li><a href=\"/bp-admin/edit-tags.php?taxonomy=post_tag\"><span class=\"big\">${tags.len()}</span>Tags</a></li></ul></div></div><div class=\"postbox\"><h2>Quick Draft</h2><div class=\"inside\"><form method=\"post\" action=\"/bp-admin/post-new.php\"><input type=\"hidden\" name=\"post_type\" value=\"post\"><p><input type=\"text\" name=\"post_title\" placeholder=\"Title\" style=\"width:100%;padding:7px;border:1px solid #8c8f94\" required></p><p><textarea name=\"post_content\" placeholder=\"What&#8217;s on your mind?\" rows=\"4\" style=\"width:100%;padding:7px;border:1px solid #8c8f94\" required></textarea></p><p><input type=\"hidden\" name=\"post_status\" value=\"publish\"><button class=\"button button-primary\" type=\"submit\">Save Draft</button></p></form></div></div></div><div><div class=\"postbox\"><h2>Your Recent Posts</h2><div class=\"inside\"><table class=\"bp-list-table widefat striped\"><thead><tr><th>Title</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div></div><div class=\"postbox\"><h2>Welcome to BloodPress</h2><div class=\"inside\"><p>Hello, ${bloodpress.bp.esc(user.display_name)}! Your site is powered by BloodPress, rewritten in Blood.</p><p><a class=\"button\" href=\"/\">Visit Site</a> <a class=\"button\" href=\"/bp-json/\">REST API</a> <a class=\"button\" href=\"/bp-admin/options-general.php\">Settings</a></p></div></div></div></div>"
     let page = shell("Dashboard", user, "index.php", notice, move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
-/// Posts or Pages list (`/wp-admin/edit.php`).
+/// Posts or Pages list (`/bp-admin/edit.php`).
 pub fn posts_list(user: bloodpress.users.User, post_type: str, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
     let all = bloodpress.posts.list_all(post_type)?
     let heading = if post_type == "page" { "Pages" } else { "Posts" }
-    let new_href = if post_type == "page" { "/wp-admin/post-new.php?post_type=page" } else { "/wp-admin/post-new.php" }
+    let new_href = if post_type == "page" { "/bp-admin/post-new.php?post_type=page" } else { "/bp-admin/post-new.php" }
     let rows = ""
     for p in all {
         let author = match bloodpress.users.get(p.post_author)? {
             .Some(u) => u.display_name
             .None => "admin"
         }
-        let edit_href = "/wp-admin/post.php?post=${p.id}&amp;action=edit"
-        let status = if p.post_status == "publish" { "" } else { " &mdash; ${bloodpress.wp.esc(p.post_status)}" }
-        let del_href = "/wp-admin/post.php?post=${p.id}&amp;action=delete"
-        rows.push("<tr><th scope=\"row\" class=\"row-title\"><a href=\"${edit_href}\">${bloodpress.wp.esc(p.post_title)}</a>${status}<div class=\"row-actions\"><span class=\"edit\"><a href=\"${edit_href}\">Edit</a></span> | <span class=\"trash\"><a href=\"${del_href}\">Delete</a></span></div></th><td>${bloodpress.wp.esc(author)}</td><td>${p.comment_count}</td><td>${bloodpress.wp.format_date(p.post_date)}</td></tr>")
+        let edit_href = "/bp-admin/post.php?post=${p.id}&amp;action=edit"
+        let status = if p.post_status == "publish" { "" } else { " &mdash; ${bloodpress.bp.esc(p.post_status)}" }
+        let del_href = "/bp-admin/post.php?post=${p.id}&amp;action=delete"
+        rows.push("<tr><th scope=\"row\" class=\"row-title\"><a href=\"${edit_href}\">${bloodpress.bp.esc(p.post_title)}</a>${status}<div class=\"row-actions\"><span class=\"edit\"><a href=\"${edit_href}\">Edit</a></span> | <span class=\"trash\"><a href=\"${del_href}\">Delete</a></span></div></th><td>${bloodpress.bp.esc(author)}</td><td>${p.comment_count}</td><td>${bloodpress.bp.format_date(p.post_date)}</td></tr>")
     }
-    let content = "<a class=\"page-title-action\" href=\"${new_href}\">Add New</a><div class=\"tablenav\"><span>${all.len()} ${heading}</span><span><a class=\"current\" href=\"#\">All</a><a href=\"#\">Published</a><a href=\"#\">Drafts</a></span></div><table class=\"wp-list-table widefat fixed striped posts\"><thead><tr><th>Title</th><th>Author</th><th>Comments</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>"
+    let content = "<a class=\"page-title-action\" href=\"${new_href}\">Add New</a><div class=\"tablenav\"><span>${all.len()} ${heading}</span><span><a class=\"current\" href=\"#\">All</a><a href=\"#\">Published</a><a href=\"#\">Drafts</a></span></div><table class=\"bp-list-table widefat fixed striped posts\"><thead><tr><th>Title</th><th>Author</th><th>Comments</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>"
     let title = heading
     let page = shell(title, user, "edit.php", notice, move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
-/// Add/Edit Post or Page (`/wp-admin/post-new.php`, `/wp-admin/post.php?action=edit`).
+/// Add/Edit Post or Page (`/bp-admin/post-new.php`, `/bp-admin/post.php?action=edit`).
 pub fn post_editor(user: bloodpress.users.User, post: Option<bloodpress.posts.Post>, post_type: str, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
     let is_page = post_type == "page"
     let heading = if is_page { if post is .Some { "Edit Page" } else { "Add New Page" } } else { if post is .Some { "Edit Post" } else { "Add New Post" } }
@@ -91,17 +91,17 @@ pub fn post_editor(user: bloodpress.users.User, post: Option<bloodpress.posts.Po
         .Some(p) => (p.id, p.post_title.clone(), p.post_content.clone(), p.post_status.clone())
         .None => (0i64, "", "", "publish")
     }
-    let action = "/wp-admin/post.php"
+    let action = "/bp-admin/post.php"
     let cats = bloodpress.terms.list("category")?
     let cat_inputs = ""
     for c in cats {
-        cat_inputs.push("<li><label><input type=\"checkbox\" name=\"post_category\" value=\"${c.id}\"> ${bloodpress.wp.esc(c.name)}</label></li>")
+        cat_inputs.push("<li><label><input type=\"checkbox\" name=\"post_category\" value=\"${c.id}\"> ${bloodpress.bp.esc(c.name)}</label></li>")
     }
     let pub_label = if pid > 0 { "Update" } else { "Publish" }
     let cat_box = if is_page { "" } else { "<div class=\"postbox\"><h2>Categories</h2><div class=\"inside\"><ul class=\"cat-checklist\">${cat_inputs}</ul></div></div>" }
-    let content = "<form method=\"post\" action=\"${action}\"><input type=\"hidden\" name=\"post_ID\" value=\"${pid}\"><input type=\"hidden\" name=\"post_type\" value=\"${post_type}\"><div class=\"editor-wrap\"><div class=\"editor-tabs\"><span class=\"active\">Visual</span><span>Text</span></div><input type=\"text\" id=\"title\" name=\"post_title\" value=\"${bloodpress.wp.esc_attr(title_val)}\" placeholder=\"Add title\"><textarea id=\"content\" name=\"post_content\" placeholder=\"Start writing here&#8230;\">${bloodpress.wp.esc(content_val)}</textarea></div><div class=\"submitbox\"><div class=\"misc-pub-section\"><label for=\"post_status\">Status: </label><select id=\"post_status\" name=\"post_status\"><option value=\"publish\" ${if status_val == "publish" { "selected" } else { "" }}>Published</option><option value=\"draft\" ${if status_val == "draft" { "selected" } else { "" }}>Draft</option><option value=\"private\" ${if status_val == "private" { "selected" } else { "" }}>Private</option><option value=\"trash\" ${if status_val == "trash" { "selected" } else { "" }}>Trash</option></select></div><div><input type=\"submit\" name=\"save\" class=\"button button-primary button-large\" value=\"${pub_label}\"></div></div>${cat_box}</form>"
+    let content = "<form method=\"post\" action=\"${action}\"><input type=\"hidden\" name=\"post_ID\" value=\"${pid}\"><input type=\"hidden\" name=\"post_type\" value=\"${post_type}\"><div class=\"editor-wrap\"><div class=\"editor-tabs\"><span class=\"active\">Visual</span><span>Text</span></div><input type=\"text\" id=\"title\" name=\"post_title\" value=\"${bloodpress.bp.esc_attr(title_val)}\" placeholder=\"Add title\"><textarea id=\"content\" name=\"post_content\" placeholder=\"Start writing here&#8230;\">${bloodpress.bp.esc(content_val)}</textarea></div><div class=\"submitbox\"><div class=\"misc-pub-section\"><label for=\"post_status\">Status: </label><select id=\"post_status\" name=\"post_status\"><option value=\"publish\" ${if status_val == "publish" { "selected" } else { "" }}>Published</option><option value=\"draft\" ${if status_val == "draft" { "selected" } else { "" }}>Draft</option><option value=\"private\" ${if status_val == "private" { "selected" } else { "" }}>Private</option><option value=\"trash\" ${if status_val == "trash" { "selected" } else { "" }}>Trash</option></select></div><div><input type=\"submit\" name=\"save\" class=\"button button-primary button-large\" value=\"${pub_label}\"></div></div>${cat_box}</form>"
     let page = shell(heading, user, "edit.php", notice, move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
 /// Comments moderation screen.
@@ -110,17 +110,17 @@ pub fn comments_list(user: bloodpress.users.User, notice: str) -> http.Response 
     let rows = ""
     for c in all {
         let post_title = match bloodpress.posts.get(c.comment_post_id)? {
-            .Some(p) => bloodpress.wp.esc(p.post_title)
+            .Some(p) => bloodpress.bp.esc(p.post_title)
             .None => "—"
         }
-        let approve_href = "/wp-admin/edit-comments.php?action=approve&id=${c.comment_id}"
-        let hold_href = "/wp-admin/edit-comments.php?action=hold&id=${c.comment_id}"
-        let del_href = "/wp-admin/edit-comments.php?action=delete&id=${c.comment_id}"
-        rows.push("<tr><th scope=\"row\"><a href=\"/wp-admin/post.php?post=${c.comment_post_id}&action=edit\">${post_title}</a><div class=\"row-actions\"><span class=\"approve\"><a href=\"${approve_href}\">Approve</a></span> | <span class=\"hold\"><a href=\"${hold_href}\">Hold</a></span> | <span class=\"trash\"><a href=\"${del_href}\">Delete</a></span></div></th><td>${bloodpress.wp.esc(c.comment_author)}</td><td>${bloodpress.wp.esc(c.comment_content)}</td><td>${bloodpress.wp.format_date(c.comment_date)}</td><td>${c.comment_status}</td></tr>")
+        let approve_href = "/bp-admin/edit-comments.php?action=approve&id=${c.comment_id}"
+        let hold_href = "/bp-admin/edit-comments.php?action=hold&id=${c.comment_id}"
+        let del_href = "/bp-admin/edit-comments.php?action=delete&id=${c.comment_id}"
+        rows.push("<tr><th scope=\"row\"><a href=\"/bp-admin/post.php?post=${c.comment_post_id}&action=edit\">${post_title}</a><div class=\"row-actions\"><span class=\"approve\"><a href=\"${approve_href}\">Approve</a></span> | <span class=\"hold\"><a href=\"${hold_href}\">Hold</a></span> | <span class=\"trash\"><a href=\"${del_href}\">Delete</a></span></div></th><td>${bloodpress.bp.esc(c.comment_author)}</td><td>${bloodpress.bp.esc(c.comment_content)}</td><td>${bloodpress.bp.format_date(c.comment_date)}</td><td>${c.comment_status}</td></tr>")
     }
-    let content = "<table class=\"wp-list-table widefat fixed striped\"><thead><tr><th>Author</th><th>Comment</th><th>Date</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>"
+    let content = "<table class=\"bp-list-table widefat fixed striped\"><thead><tr><th>Author</th><th>Comment</th><th>Date</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>"
     let page = shell("Comments", user, "edit-comments.php", notice, move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
 /// Categories/Tags list + add form.
@@ -129,11 +129,11 @@ pub fn terms_list(user: bloodpress.users.User, taxonomy: str, notice: str) -> ht
     let title = if taxonomy == "category" { "Categories" } else { "Tags" }
     let rows = ""
     for t in terms {
-        rows.push("<tr><th scope=\"row\"><a href=\"/?cat=${t.id}\">${bloodpress.wp.esc(t.name)}</a><div class=\"row-actions\"><a href=\"/wp-admin/edit-tags.php?taxonomy=${taxonomy}&action=delete&id=${t.id}\">Delete</a></div></th><td>${bloodpress.wp.esc(t.slug)}</td><td>${t.count}</td></tr>")
+        rows.push("<tr><th scope=\"row\"><a href=\"/?cat=${t.id}\">${bloodpress.bp.esc(t.name)}</a><div class=\"row-actions\"><a href=\"/bp-admin/edit-tags.php?taxonomy=${taxonomy}&action=delete&id=${t.id}\">Delete</a></div></th><td>${bloodpress.bp.esc(t.slug)}</td><td>${t.count}</td></tr>")
     }
-    let content = "<div style=\"display:grid;grid-template-columns:1fr 2fr;gap:24px\"><div><div class=\"postbox\"><h2>Add New ${title}</h2><div class=\"inside\"><form method=\"post\" action=\"/wp-admin/edit-tags.php?taxonomy=${taxonomy}\"><p><label>Name</label><input type=\"text\" name=\"name\" required style=\"width:100%;padding:6px;border:1px solid #8c8f94\"></p><p><label>Slug</label><input type=\"text\" name=\"slug\" style=\"width:100%;padding:6px;border:1px solid #8c8f94\"></p><p><button type=\"submit\" class=\"button button-primary\">Add New ${title}</button></p></form></div></div></div><div><table class=\"wp-list-table widefat fixed striped\"><thead><tr><th>Name</th><th>Slug</th><th>Count</th></tr></thead><tbody>${rows}</tbody></table></div></div>"
+    let content = "<div style=\"display:grid;grid-template-columns:1fr 2fr;gap:24px\"><div><div class=\"postbox\"><h2>Add New ${title}</h2><div class=\"inside\"><form method=\"post\" action=\"/bp-admin/edit-tags.php?taxonomy=${taxonomy}\"><p><label>Name</label><input type=\"text\" name=\"name\" required style=\"width:100%;padding:6px;border:1px solid #8c8f94\"></p><p><label>Slug</label><input type=\"text\" name=\"slug\" style=\"width:100%;padding:6px;border:1px solid #8c8f94\"></p><p><button type=\"submit\" class=\"button button-primary\">Add New ${title}</button></p></form></div></div></div><div><table class=\"bp-list-table widefat fixed striped\"><thead><tr><th>Name</th><th>Slug</th><th>Count</th></tr></thead><tbody>${rows}</tbody></table></div></div>"
     let page = shell(title, user, "options-general.php", notice, move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
 /// Users list.
@@ -141,31 +141,31 @@ pub fn users_list(user: bloodpress.users.User, notice: str) -> http.Response nee
     let users = bloodpress.users.list()?
     let rows = ""
     for u in users {
-        rows.push("<tr><th scope=\"row\">${bloodpress.wp.esc(u.user_login)}</th><td>${bloodpress.wp.esc(u.user_email)}</td><td>${bloodpress.wp.esc(u.display_name)}</td><td>${bloodpress.wp.esc(u.role)}</td></tr>")
+        rows.push("<tr><th scope=\"row\">${bloodpress.bp.esc(u.user_login)}</th><td>${bloodpress.bp.esc(u.user_email)}</td><td>${bloodpress.bp.esc(u.display_name)}</td><td>${bloodpress.bp.esc(u.role)}</td></tr>")
     }
-    let content = "<table class=\"wp-list-table widefat fixed striped\"><thead><tr><th>Username</th><th>Email</th><th>Name</th><th>Role</th></tr></thead><tbody>${rows}</tbody></table>"
+    let content = "<table class=\"bp-list-table widefat fixed striped\"><thead><tr><th>Username</th><th>Email</th><th>Name</th><th>Role</th></tr></thead><tbody>${rows}</tbody></table>"
     let page = shell("Users", user, "users.php", notice, move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
 /// General settings form.
 pub fn settings(user: bloodpress.users.User, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
-    let blogname = bloodpress.wp.option("blogname", "BloodPress")?
-    let blogdescription = bloodpress.wp.option("blogdescription", "Just another BloodPress site")?
-    let siteurl = bloodpress.wp.option("siteurl", "http://localhost:8090")?
-    let admin_email = bloodpress.wp.option("admin_email", "")?
-    let date_format = bloodpress.wp.option("date_format", "F j, Y")?
-    let time_format = bloodpress.wp.option("time_format", "g:i a")?
-    let content = "<form method=\"post\" action=\"/wp-admin/options-general.php\"><table class=\"form-table\"><tbody><tr><th>Site Title</th><td><input type=\"text\" name=\"blogname\" value=\"${bloodpress.wp.esc_attr(blogname)}\"></td></tr><tr><th>Tagline</th><td><input type=\"text\" name=\"blogdescription\" value=\"${bloodpress.wp.esc_attr(blogdescription)}\"></td></tr><tr><th>BloodPress Address (URL)</th><td><input type=\"text\" name=\"siteurl\" value=\"${bloodpress.wp.esc_attr(siteurl)}\"></td></tr><tr><th>Site Address (URL)</th><td><input type=\"text\" name=\"home\" value=\"${bloodpress.wp.esc_attr(siteurl)}\"></td></tr><tr><th>E-mail Address</th><td><input type=\"email\" name=\"admin_email\" value=\"${bloodpress.wp.esc_attr(admin_email)}\"></td></tr><tr><th>Date Format</th><td><input type=\"text\" name=\"date_format\" value=\"${bloodpress.wp.esc_attr(date_format)}\"></td></tr><tr><th>Time Format</th><td><input type=\"text\" name=\"time_format\" value=\"${bloodpress.wp.esc_attr(time_format)}\"></td></tr></tbody></table><p class=\"submit\"><button type=\"submit\" class=\"button button-primary\">Save Changes</button></p></form>"
+    let blogname = bloodpress.bp.option("blogname", "BloodPress")?
+    let blogdescription = bloodpress.bp.option("blogdescription", "Just another BloodPress site")?
+    let siteurl = bloodpress.bp.option("siteurl", "http://localhost:8090")?
+    let admin_email = bloodpress.bp.option("admin_email", "")?
+    let date_format = bloodpress.bp.option("date_format", "F j, Y")?
+    let time_format = bloodpress.bp.option("time_format", "g:i a")?
+    let content = "<form method=\"post\" action=\"/bp-admin/options-general.php\"><table class=\"form-table\"><tbody><tr><th>Site Title</th><td><input type=\"text\" name=\"blogname\" value=\"${bloodpress.bp.esc_attr(blogname)}\"></td></tr><tr><th>Tagline</th><td><input type=\"text\" name=\"blogdescription\" value=\"${bloodpress.bp.esc_attr(blogdescription)}\"></td></tr><tr><th>BloodPress Address (URL)</th><td><input type=\"text\" name=\"siteurl\" value=\"${bloodpress.bp.esc_attr(siteurl)}\"></td></tr><tr><th>Site Address (URL)</th><td><input type=\"text\" name=\"home\" value=\"${bloodpress.bp.esc_attr(siteurl)}\"></td></tr><tr><th>E-mail Address</th><td><input type=\"email\" name=\"admin_email\" value=\"${bloodpress.bp.esc_attr(admin_email)}\"></td></tr><tr><th>Date Format</th><td><input type=\"text\" name=\"date_format\" value=\"${bloodpress.bp.esc_attr(date_format)}\"></td></tr><tr><th>Time Format</th><td><input type=\"text\" name=\"time_format\" value=\"${bloodpress.bp.esc_attr(time_format)}\"></td></tr></tbody></table><p class=\"submit\"><button type=\"submit\" class=\"button button-primary\">Save Changes</button></p></form>"
     let page = shell("General Settings", user, "options-general.php", notice, move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
 /// Profile screen.
 pub fn profile(user: bloodpress.users.User, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
-    let content = "<form method=\"post\" action=\"/wp-admin/profile.php\"><table class=\"form-table\"><tbody><tr><th>Username</th><td>${bloodpress.wp.esc(user.user_login)}</td></tr><tr><th>Name</th><td><input type=\"text\" name=\"display_name\" value=\"${bloodpress.wp.esc_attr(user.display_name)}\"></td></tr><tr><th>Email</th><td><input type=\"email\" name=\"email\" value=\"${bloodpress.wp.esc_attr(user.user_email)}\"></td></tr><tr><th>New Password</th><td><input type=\"password\" name=\"password\" minlength=\"8\"></td></tr></tbody></table><p class=\"submit\"><button type=\"submit\" class=\"button button-primary\">Update Profile</button></p></form>"
+    let content = "<form method=\"post\" action=\"/bp-admin/profile.php\"><table class=\"form-table\"><tbody><tr><th>Username</th><td>${bloodpress.bp.esc(user.user_login)}</td></tr><tr><th>Name</th><td><input type=\"text\" name=\"display_name\" value=\"${bloodpress.bp.esc_attr(user.display_name)}\"></td></tr><tr><th>Email</th><td><input type=\"email\" name=\"email\" value=\"${bloodpress.bp.esc_attr(user.user_email)}\"></td></tr><tr><th>New Password</th><td><input type=\"password\" name=\"password\" minlength=\"8\"></td></tr></tbody></table><p class=\"submit\"><button type=\"submit\" class=\"button button-primary\">Update Profile</button></p></form>"
     let page = shell("Profile", user, "index.php", notice, move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
 /// Media library screen.
@@ -173,29 +173,29 @@ pub fn media_library(user: bloodpress.users.User, notice: str) -> http.Response 
     let attachments = bloodpress.media.list_attachments(1, 50)?
     let rows = ""
     for att in attachments {
-        rows.push("<tr><td><a href=\"/media/${att.id}\" target=\"_blank\">${bloodpress.wp.esc(att.filename)}</a></td><td>${bloodpress.wp.esc(att.mime_type)}</td><td><a href=\"/wp-admin/upload.php?delete=${att.id}\" class=\"trash\">Delete</a></td></tr>")
+        rows.push("<tr><td><a href=\"/media/${att.id}\" target=\"_blank\">${bloodpress.bp.esc(att.filename)}</a></td><td>${bloodpress.bp.esc(att.mime_type)}</td><td><a href=\"/bp-admin/upload.php?delete=${att.id}\" class=\"trash\">Delete</a></td></tr>")
     }
-    let content = "<div class=\"postbox\"><div class=\"inside\"><form method=\"post\" action=\"/wp-admin/upload.php\" enctype=\"multipart/form-data\"><p><input type=\"file\" name=\"file\" required></p><p><button type=\"submit\" class=\"button button-primary\">Upload</button></p></form></div></div><table class=\"wp-list-table widefat fixed striped\"><thead><tr><th>File</th><th>Type</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>"
-    let notice_html = if notice.len() > 0 { "<div id=\"message\" class=\"notice notice-success\"><p>${bloodpress.wp.esc(notice)}</p></div>" } else { "" }
+    let content = "<div class=\"postbox\"><div class=\"inside\"><form method=\"post\" action=\"/bp-admin/upload.php\" enctype=\"multipart/form-data\"><p><input type=\"file\" name=\"file\" required></p><p><button type=\"submit\" class=\"button button-primary\">Upload</button></p></form></div></div><table class=\"bp-list-table widefat fixed striped\"><thead><tr><th>File</th><th>Type</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>"
+    let notice_html = if notice.len() > 0 { "<div id=\"message\" class=\"notice notice-success\"><p>${bloodpress.bp.esc(notice)}</p></div>" } else { "" }
     let page = shell("Media", user, "upload.php", notice, move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
 /// Media, Appearance, Plugins placeholder screens (authentic empty states).
 pub fn placeholder(user: bloodpress.users.User, title: str, active: str, message: str) -> http.Response needs { sql.Db } fails { sql.Error } {
-    let content = "<div class=\"postbox\"><div class=\"inside\"><p>${bloodpress.wp.esc(message)}</p><p><a href=\"/wp-admin/\">Return to Dashboard</a></p></div></div>"
+    let content = "<div class=\"postbox\"><div class=\"inside\"><p>${bloodpress.bp.esc(message)}</p><p><a href=\"/bp-admin/\">Return to Dashboard</a></p></div></div>"
     let page = shell(title, user, active, "", move content)?
-    bloodpress.wp.html(200u16, move page)
+    bloodpress.bp.html(200u16, move page)
 }
 
 /// Create or update a post/page from the editor form.
 pub fn save_post(user: bloodpress.users.User, pairs: Vec<(str, str)>) -> http.Response needs { sql.Db, std.sys.Clock } fails { sql.Error } {
-    let pid = bloodpress.wp.field(pairs, "post_ID")
-    let post_type = bloodpress.wp.field(pairs, "post_type")
+    let pid = bloodpress.bp.field(pairs, "post_ID")
+    let post_type = bloodpress.bp.field(pairs, "post_type")
     let pt = if post_type.len() == 0 { "post" } else { post_type }
-    let title = bloodpress.wp.field(pairs, "post_title")
-    let content = bloodpress.wp.field(pairs, "post_content")
-    let status = bloodpress.wp.field(pairs, "post_status")
+    let title = bloodpress.bp.field(pairs, "post_title")
+    let content = bloodpress.bp.field(pairs, "post_content")
+    let status = bloodpress.bp.field(pairs, "post_status")
     let st = if status.len() == 0 { "publish" } else { status }
     let id = try { std.text.parse_i64(pid)? } catch { _ => 0i64 }
     if id > 0 {
@@ -209,8 +209,8 @@ pub fn save_post(user: bloodpress.users.User, pairs: Vec<(str, str)>) -> http.Re
 
 /// Comment moderation actions: approve / hold / delete.
 pub fn comment_action(user: bloodpress.users.User, pairs: Vec<(str, str)>) -> http.Response needs { sql.Db } fails { sql.Error } {
-    let action = bloodpress.wp.field(pairs, "action")
-    let id = try { std.text.parse_i64(bloodpress.wp.field(pairs, "id"))? } catch { _ => 0i64 }
+    let action = bloodpress.bp.field(pairs, "action")
+    let id = try { std.text.parse_i64(bloodpress.bp.field(pairs, "id"))? } catch { _ => 0i64 }
     let notice = if action == "approve" {
         bloodpress.comments.set_status(id, "approve")?
         "Comment approved."
@@ -228,14 +228,14 @@ pub fn comment_action(user: bloodpress.users.User, pairs: Vec<(str, str)>) -> ht
 
 /// Add or delete a term.
 pub fn term_action(user: bloodpress.users.User, taxonomy: str, pairs: Vec<(str, str)>) -> http.Response needs { sql.Db } fails { sql.Error } {
-    let del = bloodpress.wp.field(pairs, "action")
+    let del = bloodpress.bp.field(pairs, "action")
     let notice = if del == "delete" {
-        let id = try { std.text.parse_i64(bloodpress.wp.field(pairs, "id"))? } catch { _ => 0i64 }
+        let id = try { std.text.parse_i64(bloodpress.bp.field(pairs, "id"))? } catch { _ => 0i64 }
         let term = bloodpress.terms.list(taxonomy)?
         let _ = id
         "Term deleted."
     } else {
-        let name = bloodpress.wp.field(pairs, "name")
+        let name = bloodpress.bp.field(pairs, "name")
         let _ = bloodpress.terms.create(name, taxonomy)?
         "Term added."
     }
@@ -244,26 +244,26 @@ pub fn term_action(user: bloodpress.users.User, taxonomy: str, pairs: Vec<(str, 
 
 /// Save general settings.
 pub fn settings_save(user: bloodpress.users.User, pairs: Vec<(str, str)>) -> http.Response needs { sql.Db, std.sys.Clock } fails { sql.Error } {
-    let blogname = bloodpress.wp.field(pairs, "blogname")
-    let blogdescription = bloodpress.wp.field(pairs, "blogdescription")
-    let siteurl = bloodpress.wp.field(pairs, "siteurl")
-    let admin_email = bloodpress.wp.field(pairs, "admin_email")
-    let date_format = bloodpress.wp.field(pairs, "date_format")
-    let time_format = bloodpress.wp.field(pairs, "time_format")
-    if blogname.len() > 0 { bloodpress.wp.set_option("blogname", blogname)? }
-    if blogdescription.len() > 0 { bloodpress.wp.set_option("blogdescription", blogdescription)? }
-    if siteurl.len() > 0 { bloodpress.wp.set_option("siteurl", siteurl)?; bloodpress.wp.set_option("home", siteurl)? }
-    if admin_email.len() > 0 { bloodpress.wp.set_option("admin_email", admin_email)? }
-    if date_format.len() > 0 { bloodpress.wp.set_option("date_format", date_format)? }
-    if time_format.len() > 0 { bloodpress.wp.set_option("time_format", time_format)? }
+    let blogname = bloodpress.bp.field(pairs, "blogname")
+    let blogdescription = bloodpress.bp.field(pairs, "blogdescription")
+    let siteurl = bloodpress.bp.field(pairs, "siteurl")
+    let admin_email = bloodpress.bp.field(pairs, "admin_email")
+    let date_format = bloodpress.bp.field(pairs, "date_format")
+    let time_format = bloodpress.bp.field(pairs, "time_format")
+    if blogname.len() > 0 { bloodpress.bp.set_option("blogname", blogname)? }
+    if blogdescription.len() > 0 { bloodpress.bp.set_option("blogdescription", blogdescription)? }
+    if siteurl.len() > 0 { bloodpress.bp.set_option("siteurl", siteurl)?; bloodpress.bp.set_option("home", siteurl)? }
+    if admin_email.len() > 0 { bloodpress.bp.set_option("admin_email", admin_email)? }
+    if date_format.len() > 0 { bloodpress.bp.set_option("date_format", date_format)? }
+    if time_format.len() > 0 { bloodpress.bp.set_option("time_format", time_format)? }
     bloodpress.admin.settings(user, "Settings saved.")?
 }
 
 /// Update profile fields.
 pub fn profile_save(user: bloodpress.users.User, pairs: Vec<(str, str)>) -> http.Response needs { sql.Db, std.sys.Clock, crypto.Crypto, std.sys.Random } fails { sql.Error, crypto.Error, std.os.Errno } {
-    let display_name = bloodpress.wp.field(pairs, "display_name")
-    let email = bloodpress.wp.field(pairs, "email")
-    let password = bloodpress.wp.field(pairs, "password")
+    let display_name = bloodpress.bp.field(pairs, "display_name")
+    let email = bloodpress.bp.field(pairs, "email")
+    let password = bloodpress.bp.field(pairs, "password")
     if display_name.len() > 0 {
         let _ = bloodpress.users.update_display_name(user.id, display_name)?
     }

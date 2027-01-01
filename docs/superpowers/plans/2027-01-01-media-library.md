@@ -4,13 +4,13 @@
 
 **Goal:** Deliver authenticated multipart media uploads, attachment management, safe media serving, and REST media endpoints.
 
-**Architecture:** Add a multipart parser that consumes the HTTP library's raw body, enforces total and per-file limits before allocating/saving, and returns one validated file. Store bytes under the configured uploads root using a generated name; represent attachments using `wp_posts` and `wp_postmeta`. Admin and REST handlers share the same service functions. File serving resolves a registered attachment and verifies the final path stays beneath the uploads root.
+**Architecture:** Add a multipart parser that consumes the HTTP library's raw body, enforces total and per-file limits before allocating/saving, and returns one validated file. Store bytes under the configured uploads root using a generated name; represent attachments using `bp_posts` and `bp_postmeta`. Admin and REST handlers share the same service functions. File serving resolves a registered attachment and verifies the final path stays beneath the uploads root.
 
-**Tech Stack:** Blood 0.0.29, `http` 0.0.29, SQLite through `sql`/`sql.sqlite`, `std.sys.Fs` bounded reads and atomic writes, existing `wp_posts` / `wp_postmeta`, HTTP raw-body routes.
+**Tech Stack:** Blood 0.0.29, `http` 0.0.29, SQLite through `sql`/`sql.sqlite`, `std.sys.Fs` bounded reads and atomic writes, existing `bp_posts` / `bp_postmeta`, HTTP raw-body routes.
 
 ## Global Constraints
 
-- Store uploads under `wp-content/uploads/YYYY/MM/` beneath the configured BloodPress content root.
+- Store uploads under `bp-content/uploads/YYYY/MM/` beneath the configured BloodPress content root.
 - Accept one file per request with a 10 MiB file limit and a 1 MiB multipart-overhead allowance.
 - Allow JPEG, PNG, GIF, WebP, AVIF, PDF, MP3, WAV, OGG audio, MP4, and WebM video only; require an allowed extension and matching declared/sniffed type.
 - Reject HTML, SVG, executables, scripts, and archives.
@@ -30,7 +30,7 @@
 **Interfaces:**
 - Produces `bloodpress.nonce.issue(user_id: i64, action: str) -> str needs { sql.Db, std.sys.Random, std.sys.Clock } fails { sql.Error, std.os.Errno }`.
 - Produces `bloodpress.nonce.consume(token: str, user_id: i64, action: str) -> bool needs { sql.Db, std.sys.Clock } fails { sql.Error }`.
-- Add `wp_nonces(id, token_digest, user_id, action, expires_at)` and indexes on token digest and expiry.
+- Add `bp_nonces(id, token_digest, user_id, action, expires_at)` and indexes on token digest and expiry.
 
 - [ ] **Step 1: Write failing nonce tests**
 
@@ -105,7 +105,7 @@ git commit -m "feat: parse and validate bounded media uploads"
 - Test: inline Blood tests in `media.blood`
 
 **Interfaces:**
-- `save(user_id: i64, file: ValidatedUpload) -> Attachment` writes a unique generated filename under year/month folders using `std.path` and `std.sys.Fs.write_atomic`; inserts an attachment post and postmeta (`_wp_attached_file`, `_wp_attachment_metadata`, `_wp_attachment_mime_type`).
+- `save(user_id: i64, file: ValidatedUpload) -> Attachment` writes a unique generated filename under year/month folders using `std.path` and `std.sys.Fs.write_atomic`; inserts an attachment post and postmeta (`_bp_attached_file`, `_bp_attachment_metadata`, `_bp_attachment_mime_type`).
 - `list(page: i64, per_page: i64) -> Vec<Attachment>` queries attachment posts only.
 - `get(id: i64) -> Option<Attachment>` returns metadata for attachment posts only.
 - `read_registered(id: i64) -> (Attachment, Vec<u8>)` resolves the registered relative path, checks normalized containment, and uses a bounded no-follow read.
@@ -143,10 +143,10 @@ git commit -m "feat: persist and serve media attachments"
 - Test: inline Blood tests and HTTP smoke tests
 
 **Interfaces:**
-- `GET /wp-admin/upload.php`: authenticated media grid + single-file multipart form + one-time `media.upload` nonce.
-- `POST /wp-admin/upload.php`: requires authenticated admin, consumes nonce, parses and saves one file; redirects with a success notice or renders a validation error.
+- `GET /bp-admin/upload.php`: authenticated media grid + single-file multipart form + one-time `media.upload` nonce.
+- `POST /bp-admin/upload.php`: requires authenticated admin, consumes nonce, parses and saves one file; redirects with a success notice or renders a validation error.
 - `GET /media/{id}`: serves only a database-registered attachment with recorded `Content-Type`, `X-Content-Type-Options: nosniff`, and safe `Content-Disposition`.
-- `POST /wp-admin/upload-delete.php`: authenticated, nonce-protected delete by attachment id.
+- `POST /bp-admin/upload-delete.php`: authenticated, nonce-protected delete by attachment id.
 
 - [ ] **Step 1: Write failing route/authorization tests**
 
@@ -180,10 +180,10 @@ git commit -m "feat: add authenticated media library"
 - Test: HTTP smoke test script or inline test module
 
 **Interfaces:**
-- `GET /wp-json/wp/v2/media` lists paged attachment JSON.
-- `GET /wp-json/wp/v2/media/{id}` returns one attachment or a WordPress-shaped not-found response.
-- `POST /wp-json/wp/v2/media` accepts the same bounded multipart upload and requires an authenticated session.
-- `DELETE /wp-json/wp/v2/media/{id}` requires an authenticated session and one-time REST nonce/header token.
+- `GET /bp-json/bp/v2/media` lists paged attachment JSON.
+- `GET /bp-json/bp/v2/media/{id}` returns one attachment or a BloodPress-shaped not-found response.
+- `POST /bp-json/bp/v2/media` accepts the same bounded multipart upload and requires an authenticated session.
+- `DELETE /bp-json/bp/v2/media/{id}` requires an authenticated session and one-time REST nonce/header token.
 
 - [ ] **Step 1: Add REST route tests**
 

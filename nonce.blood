@@ -8,7 +8,7 @@ pub fn issue(user_id: i64, action: str) -> str needs { sql.Db, std.sys.Random, s
     let digest = bloodpress.auth.hash_password(token)?
     let expires = std.time.wall_ns() + 7200000000000  // 2 hours in ns
     let _ = sql.exec(
-        "INSERT INTO wp_nonces(token_digest, user_id, action, expires_at) VALUES(?, ?, ?, ?)",
+        "INSERT INTO bp_nonces(token_digest, user_id, action, expires_at) VALUES(?, ?, ?, ?)",
         [sql.text(digest), sql.int(user_id), sql.text(action), sql.int(expires)],
     )?
     token
@@ -18,12 +18,12 @@ pub fn issue(user_id: i64, action: str) -> str needs { sql.Db, std.sys.Random, s
 pub fn consume(token: str, user_id: i64, action: str) -> bool needs { sql.Db, std.sys.Clock, crypto.Crypto } fails { sql.Error, crypto.Error, std.Malformed } {
     let now = std.time.wall_ns()
     let rows = sql.query_as<NonceRow>(
-        "SELECT id, token_digest, user_id, action, expires_at FROM wp_nonces WHERE user_id = ? AND action = ? AND expires_at > ?",
+        "SELECT id, token_digest, user_id, action, expires_at FROM bp_nonces WHERE user_id = ? AND action = ? AND expires_at > ?",
         [sql.int(user_id), sql.text(action), sql.int(now)],
     )?
     for row in rows {
         if bloodpress.auth.verify_password(token, row.token_digest)? {
-            let _ = sql.exec("DELETE FROM wp_nonces WHERE id = ?", [sql.int(row.id)])?
+            let _ = sql.exec("DELETE FROM bp_nonces WHERE id = ?", [sql.int(row.id)])?
             return true
         }
     }
@@ -42,7 +42,7 @@ struct NonceRow {
 /// Clean up expired nonces.
 pub fn cleanup() needs { sql.Db, std.sys.Clock } fails { sql.Error } {
     let now = std.time.wall_ns()
-    let _ = sql.exec("DELETE FROM wp_nonces WHERE expires_at <= ?", [sql.int(now)])?
+    let _ = sql.exec("DELETE FROM bp_nonces WHERE expires_at <= ?", [sql.int(now)])?
 }
 
 test "nonce issue and consume" {

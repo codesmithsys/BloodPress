@@ -2,9 +2,9 @@ namespace bloodpress.feed
 
 /// RSS 2.0 feed generation.
 pub fn rss2() -> str needs { sql.Db } fails { sql.Error } {
-    let blogname = bloodpress.wp.option("blogname", "BloodPress")?
-    let blogdescription = bloodpress.wp.option("blogdescription", "Just another BloodPress site")?
-    let siteurl = bloodpress.wp.option("siteurl", "http://localhost:8090")?
+    let blogname = bloodpress.bp.option("blogname", "BloodPress")?
+    let blogdescription = bloodpress.bp.option("blogdescription", "Just another BloodPress site")?
+    let siteurl = bloodpress.bp.option("siteurl", "http://localhost:8090")?
     let posts = bloodpress.posts.list("post")?
     let items = ""
     for p in posts {
@@ -12,15 +12,15 @@ pub fn rss2() -> str needs { sql.Db } fails { sql.Error } {
             .Some(u) => u.display_name
             .None => "admin"
         }
-        items.push("<item><title>${bloodpress.wp.esc(p.post_title)}</title><link>${siteurl}/?p=${p.id}</link><pubDate>${p.post_date}</pubDate><dc:creator>${bloodpress.wp.esc(author)}</dc:creator><guid isPermaLink=\"false\">${siteurl}/?p=${p.id}</guid><description><![CDATA[${p.post_content}]]></description><content:encoded><![CDATA[${p.post_content}]]></content:encoded></item>")
+        items.push("<item><title>${bloodpress.bp.esc(p.post_title)}</title><link>${siteurl}/?p=${p.id}</link><pubDate>${p.post_date}</pubDate><dc:creator>${bloodpress.bp.esc(author)}</dc:creator><guid isPermaLink=\"false\">${siteurl}/?p=${p.id}</guid><description><![CDATA[${p.post_content}]]></description><content:encoded><![CDATA[${p.post_content}]]></content:encoded></item>")
     }
-    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:atom=\"http://www.w3.org/2005/Atom\"><channel><title>${bloodpress.wp.esc(blogname)}</title><link>${siteurl}</link><description>${bloodpress.wp.esc(blogdescription)}</description><language>en-US</language><atom:link href=\"${siteurl}/feed/\" rel=\"self\" type=\"application/rss+xml\" />${items}</channel></rss>"
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:atom=\"http://www.w3.org/2005/Atom\"><channel><title>${bloodpress.bp.esc(blogname)}</title><link>${siteurl}</link><description>${bloodpress.bp.esc(blogdescription)}</description><language>en-US</language><atom:link href=\"${siteurl}/feed/\" rel=\"self\" type=\"application/rss+xml\" />${items}</channel></rss>"
 }
 
 pub fn atom() -> str needs { sql.Db } fails { sql.Error } {
-    let blogname = bloodpress.wp.option("blogname", "BloodPress")?
-    let blogdescription = bloodpress.wp.option("blogdescription", "Just another BloodPress site")?
-    let siteurl = bloodpress.wp.option("siteurl", "http://localhost:8090")?
+    let blogname = bloodpress.bp.option("blogname", "BloodPress")?
+    let blogdescription = bloodpress.bp.option("blogdescription", "Just another BloodPress site")?
+    let siteurl = bloodpress.bp.option("siteurl", "http://localhost:8090")?
     let posts = bloodpress.posts.list("post")?
     let entries = ""
     for p in posts {
@@ -28,7 +28,7 @@ pub fn atom() -> str needs { sql.Db } fails { sql.Error } {
             .Some(u) => u.display_name
             .None => "admin"
         }
-        entries.push("<entry><title>${bloodpress.wp.esc(p.post_title)}</title><link href=\"${siteurl}/?p=${p.id}\" /><id>${siteurl}/?p=${p.id}</id><updated>${p.post_date}</updated><author><name>${bloodpress.wp.esc(author)}</name></author><content type=\"html\"><![CDATA[${p.post_content}]]></content></entry>")
+        entries.push("<entry><title>${bloodpress.bp.esc(p.post_title)}</title><link href=\"${siteurl}/?p=${p.id}\" /><id>${siteurl}/?p=${p.id}</id><updated>${p.post_date}</updated><author><name>${bloodpress.bp.esc(author)}</name></author><content type=\"html\"><![CDATA[${p.post_content}]]></content></entry>")
     }
-    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>${bloodpress.wp.esc(blogname)}</title><subtitle>${bloodpress.wp.esc(blogdescription)}</subtitle><link href=\"${siteurl}/\" /><link href=\"${siteurl}/feed/atom/\" rel=\"self\" /><id>${siteurl}/</id>${entries}</feed>"
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>${bloodpress.bp.esc(blogname)}</title><subtitle>${bloodpress.bp.esc(blogdescription)}</subtitle><link href=\"${siteurl}/\" /><link href=\"${siteurl}/feed/atom/\" rel=\"self\" /><id>${siteurl}/</id>${entries}</feed>"
 }

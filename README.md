@@ -21,8 +21,8 @@ five-minute setup: site title, admin username, email, password).
 ## What works today
 
 - **Persistent SQLite database** (`bloodpress.db`, WAL mode) with 9 BloodPress core tables:
-  `wp_options`, `wp_users`, `wp_usermeta`, `wp_posts`, `wp_postmeta`, `wp_terms`,
-  `wp_term_taxonomy`, `wp_term_relationships`, `wp_comments`.
+  `bp_options`, `bp_users`, `bp_usermeta`, `bp_posts`, `bp_postmeta`, `bp_terms`,
+  `bp_term_taxonomy`, `bp_term_relationships`, `bp_comments`.
 - **First-run setup wizard** at `/setup`: creates the administrator and sets
   `blogname` + `bp_installed` once; install guard prevents reinstalling.
 - **Argon2id password hashing** via `crypto.awslc` (AWS-LC FFI), 16-byte random salt
@@ -39,7 +39,7 @@ five-minute setup: site title, admin username, email, password).
 | `package.blood`, `package.lock` | Manifest, dependencies (`sql`, `sql.sqlite`, `http`, `crypto`, `crypto.awslc`), capability grants |
 | `main.blood` | Composition root: provides live services, migrates DB, serves port 8090 |
 | `db.blood` | Core schema migration |
-| `config.blood` | `wp_options` get/set/count |
+| `config.blood` | `bp_options` get/set/count |
 | `posts.blood` | Post CRUD, published listing, slugify |
 | `comments.blood` | Comment creation, approval listing, moderation |
 | `terms.blood` | Terms, taxonomies, object relationships |
@@ -54,5 +54,5 @@ hash/verify round-trip over AWS-LC and SQLite-backed CRUD tests.
 
 ## Not yet implemented
 
-`/wp-admin` dashboard, login/session cookies, `/wp-json` REST API, post editor,
+`/bp-admin` dashboard, login/session cookies, `/bp-json` REST API, post editor,
 media uploads, plugins/themes, hooks, and template engine.

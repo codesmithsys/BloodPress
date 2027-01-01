@@ -4,15 +4,15 @@
 
 **Goal:** Add a safe plugin manager for Blood extensions compiled into the BloodPress executable, with persistent activation state and an observable sample extension.
 
-**Architecture:** Keep the extension registry static and compile-time. Each descriptor has a stable ID and descriptive metadata; explicit Blood code dispatches lifecycle and hook behavior for each registered extension. Store activation flags in `wp_options`, validate every requested ID against the registry, and gate extension effects on active state. The admin Plugins screen manages activation only; new plugin source requires a Blood package/registry edit and rebuild/restart.
+**Architecture:** Keep the extension registry static and compile-time. Each descriptor has a stable ID and descriptive metadata; explicit Blood code dispatches lifecycle and hook behavior for each registered extension. Store activation flags in `bp_options`, validate every requested ID against the registry, and gate extension effects on active state. The admin Plugins screen manages activation only; new plugin source requires a Blood package/registry edit and rebuild/restart.
 
-**Tech Stack:** Blood 0.0.29, existing `sql.Db` / `wp_options`, existing HTTP admin shell and nonce service, compiled Blood modules, inline Blood tests.
+**Tech Stack:** Blood 0.0.29, existing `sql.Db` / `bp_options`, existing HTTP admin shell and nonce service, compiled Blood modules, inline Blood tests.
 
 ## Global Constraints
 
 - A plugin's code is compiled into the BloodPress executable; adding a plugin requires a package/registry change and rebuild/restart.
 - There is no runtime source/binary upload and no dynamic execution of database callback strings.
-- Plugin activation is stored in `wp_options` as `bloodpress_plugin_<id>_active`.
+- Plugin activation is stored in `bp_options` as `bloodpress_plugin_<id>_active`.
 - Only registered, validated IDs may be activated or deactivated.
 - Disabled plugin handlers/hooks/routes must not run.
 - Admin state-changing routes require a valid BloodPress session and one-time, action-bound CSRF nonce.
@@ -77,7 +77,7 @@ Assert inactive sample leaves footer input unchanged; active sample adds its mar
 
 - [ ] **Step 3: Implement match-based compiled dispatch**
 
-Map `(hook_name, registered callback ID)` to statically compiled Blood functions. Keep DB `wp_hooks` metadata informational/ordering only; do not invoke arbitrary callback names from rows. Enforce hook ordering from the registered descriptor table and cap callback count per dispatch.
+Map `(hook_name, registered callback ID)` to statically compiled Blood functions. Keep DB `bp_hooks` metadata informational/ordering only; do not invoke arbitrary callback names from rows. Enforce hook ordering from the registered descriptor table and cap callback count per dispatch.
 
 - [ ] **Step 4: Integrate the sample filter with the frontend footer**
 
@@ -98,11 +98,11 @@ git commit -m "feat: dispatch active compiled extension hooks"
 - Modify: `site.blood`
 - Modify: `admin.blood`
 - Modify: `plugins.blood`
-- Test: HTTP tests for `/wp-admin/plugins.php`
+- Test: HTTP tests for `/bp-admin/plugins.php`
 
 **Interfaces:**
-- `GET /wp-admin/plugins.php`: authenticate session; render each compiled extension's name, version, description, declared capabilities, active state, and a nonce-protected action form.
-- `POST /wp-admin/plugins.php`: accept only `plugin_id`, `action=activate|deactivate`, and nonce; authenticate, consume action-bound nonce, validate registry membership, then update activation state.
+- `GET /bp-admin/plugins.php`: authenticate session; render each compiled extension's name, version, description, declared capabilities, active state, and a nonce-protected action form.
+- `POST /bp-admin/plugins.php`: accept only `plugin_id`, `action=activate|deactivate`, and nonce; authenticate, consume action-bound nonce, validate registry membership, then update activation state.
 - Unknown plugin IDs return 404/400 and do not modify options; missing/invalid nonce returns 403; no file upload or arbitrary install route exists.
 
 - [ ] **Step 1: Add failing route/auth/nonce tests**

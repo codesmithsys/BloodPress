@@ -5,20 +5,20 @@ const THEME_CSS: str = "*{box-sizing:border-box}html{font-size:16px}body{margin:
 
 /// Wrap main content in the classic BloodPress page shell.
 pub fn layout(title: str, move main: str, show_sidebar: bool) -> http.Response needs { sql.Db } fails { sql.Error } {
-    let name = bloodpress.wp.option("blogname", "BloodPress")?
-    let desc = bloodpress.wp.option("blogdescription", "Just another BloodPress site")?
+    let name = bloodpress.bp.option("blogname", "BloodPress")?
+    let desc = bloodpress.bp.option("blogdescription", "Just another BloodPress site")?
     let side = if show_sidebar { sidebar()? } else { "" }
     let full_title = if title.len() > 0 { "${title} &#8211; ${name}" } else { name }
     let slug = active_slug()?
-    let theme_class = if slug == "classic" { "wp-theme-classic" } else { "wp-theme-classic wp-theme-fallback" }
-    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${full_title}</title><link rel=\"stylesheet\" href=\"/wp-content/themes/classic/style.css\"><style>${THEME_CSS}</style></head><body class=\"home blog ${theme_class}\"><div id=\"page\" class=\"site\"><header id=\"masthead\" class=\"site-header\"><div class=\"site-branding\"><p class=\"site-title\"><a href=\"/\">${bloodpress.wp.esc(name)}</a></p><p class=\"site-description\">${bloodpress.wp.esc(desc)}</p></div><nav id=\"site-navigation\" class=\"main-navigation\"><ul><li><a href=\"/\">Home</a></li><li><a href=\"/?page_id=2\">Sample Page</a></li><li><a href=\"/?cat=1\">Uncategorized</a></li></ul></nav></header><div id=\"content\" class=\"site-content\"><div id=\"primary\" class=\"content-area\"><main id=\"main\" class=\"site-main\">${main}</main></div>${side}</div><footer id=\"colophon\" class=\"site-footer\"><div class=\"site-info\"><a href=\"https://bloodpress.org/\">Proudly powered by BloodPress</a></div></footer></div></body></html>"
-    bloodpress.wp.html(200u16, move html)
+    let theme_class = if slug == "classic" { "bp-theme-classic" } else { "bp-theme-classic bp-theme-fallback" }
+    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${full_title}</title><link rel=\"stylesheet\" href=\"/bp-content/themes/classic/style.css\"><style>${THEME_CSS}</style></head><body class=\"home blog ${theme_class}\"><div id=\"page\" class=\"site\"><header id=\"masthead\" class=\"site-header\"><div class=\"site-branding\"><p class=\"site-title\"><a href=\"/\">${bloodpress.bp.esc(name)}</a></p><p class=\"site-description\">${bloodpress.bp.esc(desc)}</p></div><nav id=\"site-navigation\" class=\"main-navigation\"><ul><li><a href=\"/\">Home</a></li><li><a href=\"/?page_id=2\">Sample Page</a></li><li><a href=\"/?cat=1\">Uncategorized</a></li></ul></nav></header><div id=\"content\" class=\"site-content\"><div id=\"primary\" class=\"content-area\"><main id=\"main\" class=\"site-main\">${main}</main></div>${side}</div><footer id=\"colophon\" class=\"site-footer\"><div class=\"site-info\"><a href=\"https://bloodpress.org/\">Proudly powered by BloodPress</a></div></footer></div></body></html>"
+    bloodpress.bp.html(200u16, move html)
 }
 
 /// Slug of the active theme: the `bloodpress_active_theme` option, falling back to
 /// the bundled `classic` theme when unset or invalid.
 pub fn active_slug() -> str needs { sql.Db } fails { sql.Error } {
-    bloodpress.wp.option("bloodpress_active_theme", "classic")?
+    bloodpress.bp.option("bloodpress_active_theme", "classic")?
 }
 
 /// Sidebar with search, categories, and meta widgets.
@@ -26,10 +26,10 @@ pub fn sidebar() -> str needs { sql.Db } fails { sql.Error } {
     let cats = bloodpress.terms.list("category")?
     let cat_items = ""
     for c in cats {
-        cat_items.push("<li><a href=\"/?cat=${c.id}\">${bloodpress.wp.esc(c.name)}</a> (${c.count})</li>")
+        cat_items.push("<li><a href=\"/?cat=${c.id}\">${bloodpress.bp.esc(c.name)}</a> (${c.count})</li>")
     }
-    let user_line = "<li><a href=\"/wp-login.php\">Log in</a></li>"
-    let body = "<aside id=\"secondary\" class=\"widget-area\" role=\"complementary\"><section class=\"widget widget_search\"><h2 class=\"widget-title\">Search</h2><form role=\"search\" method=\"get\" id=\"searchform\" class=\"widget-search\" action=\"/\"><input type=\"search\" id=\"s\" name=\"s\" placeholder=\"Search &hellip;\"><button type=\"submit\">Search</button></form></section><section class=\"widget widget_categories\"><h2 class=\"widget-title\">Categories</h2><ul>${cat_items}</ul></section><section class=\"widget widget_meta\"><h2 class=\"widget-title\">Meta</h2><ul>${user_line}<li><a href=\"/wp-admin/\">Site Admin</a></li><li><a href=\"/wp-json/\">JSON API</a></li><li><a href=\"https://bloodpress.org/\">BloodPress.org</a></li></ul></section></aside>"
+    let user_line = "<li><a href=\"/bp-login.php\">Log in</a></li>"
+    let body = "<aside id=\"secondary\" class=\"widget-area\" role=\"complementary\"><section class=\"widget widget_search\"><h2 class=\"widget-title\">Search</h2><form role=\"search\" method=\"get\" id=\"searchform\" class=\"widget-search\" action=\"/\"><input type=\"search\" id=\"s\" name=\"s\" placeholder=\"Search &hellip;\"><button type=\"submit\">Search</button></form></section><section class=\"widget widget_categories\"><h2 class=\"widget-title\">Categories</h2><ul>${cat_items}</ul></section><section class=\"widget widget_meta\"><h2 class=\"widget-title\">Meta</h2><ul>${user_line}<li><a href=\"/bp-admin/\">Site Admin</a></li><li><a href=\"/bp-json/\">JSON API</a></li><li><a href=\"https://bloodpress.org/\">BloodPress.org</a></li></ul></section></aside>"
     body
 }
 
@@ -42,18 +42,18 @@ pub fn post_article(p: bloodpress.posts.Post, full: i64) -> str needs { sql.Db }
     let cats = bloodpress.terms.for_post(p.id, "category")?
     let cat_links = ""
     for c in cats {
-        cat_links.push("<a href=\"/?cat=${c.id}\" rel=\"category tag\">${bloodpress.wp.esc(c.name)}</a> ")
+        cat_links.push("<a href=\"/?cat=${c.id}\" rel=\"category tag\">${bloodpress.bp.esc(c.name)}</a> ")
     }
     let css_class = if p.post_type == "page" { "page type-page status-publish hentry" } else { "post type-post status-publish format-standard hentry" }
     let title = if full == 1 {
-        bloodpress.wp.esc(p.post_title)
+        bloodpress.bp.esc(p.post_title)
     } else {
-        "<a href=\"/?p=${p.id}\" rel=\"bookmark\">${bloodpress.wp.esc(p.post_title)}</a>"
+        "<a href=\"/?p=${p.id}\" rel=\"bookmark\">${bloodpress.bp.esc(p.post_title)}</a>"
     }
     let title_tag = if full == 1 { "h1" } else { "h2" }
     let permalink = if p.post_type == "page" { "/?page_id=${p.id}" } else { "/?p=${p.id}" }
     let comment_label = if p.comment_count == 1 { "1 Comment" } else { "${p.comment_count} Comments" }
-    let meta = "<div class=\"entry-meta\">Posted on <time class=\"entry-date published\" datetime=\"${p.post_date}\">${bloodpress.wp.format_date(p.post_date)}</time> by <a href=\"/?author=${p.post_author}\">${bloodpress.wp.esc(author)}</a> <span class=\"cat-links\">in ${cat_links}</span><span class=\"comments-link\"><a href=\"${permalink}#comments\">${comment_label}</a></span></div>"
+    let meta = "<div class=\"entry-meta\">Posted on <time class=\"entry-date published\" datetime=\"${p.post_date}\">${bloodpress.bp.format_date(p.post_date)}</time> by <a href=\"/?author=${p.post_author}\">${bloodpress.bp.esc(author)}</a> <span class=\"cat-links\">in ${cat_links}</span><span class=\"comments-link\"><a href=\"${permalink}#comments\">${comment_label}</a></span></div>"
     let tail = if full == 1 {
         comments_section(p.id)?
     } else {
@@ -68,10 +68,10 @@ pub fn comments_section(post_id: i64) -> str needs { sql.Db } fails { sql.Error 
     let cs = bloodpress.comments.list_for_post(post_id)?
     let items = ""
     for c in cs {
-        items.push("<li class=\"comment\"><div class=\"comment-body\"><p class=\"comment-meta\"><span class=\"comment-author\">${bloodpress.wp.esc(c.comment_author)}</span> <span class=\"comment-date\">${bloodpress.wp.format_date(c.comment_date)}</span></p><div class=\"comment-content\">${c.comment_content}</div></div></li>")
+        items.push("<li class=\"comment\"><div class=\"comment-body\"><p class=\"comment-meta\"><span class=\"comment-author\">${bloodpress.bp.esc(c.comment_author)}</span> <span class=\"comment-date\">${bloodpress.bp.format_date(c.comment_date)}</span></p><div class=\"comment-content\">${c.comment_content}</div></div></li>")
     }
     let count_label = if cs.len() == 1 { "1 Comment" } else { "${cs.len()} Comments" }
-    let body = "<section id=\"comments\" class=\"comments-area\"><h2 class=\"comments-title\">${count_label}</h2><ol class=\"comment-list\">${items}</ol><div id=\"respond\" class=\"comment-respond\"><h3 id=\"reply-title\" class=\"comment-reply-title\">Leave a Reply</h3><form action=\"/wp-comments-post.php\" method=\"post\" id=\"commentform\" class=\"comment-form\"><input type=\"hidden\" name=\"comment_post_ID\" value=\"${post_id}\"><p class=\"comment-notes\">Your email address will not be published.</p><label for=\"author\">Name</label><input type=\"text\" id=\"author\" name=\"author\" required><label for=\"email\">Email</label><input type=\"email\" id=\"email\" name=\"email\" required><label for=\"comment\">Comment</label><textarea id=\"comment\" name=\"comment\" required></textarea><p><input name=\"submit\" type=\"submit\" id=\"submit\" class=\"submit\" value=\"Post Comment\"></p></form></div></section>"
+    let body = "<section id=\"comments\" class=\"comments-area\"><h2 class=\"comments-title\">${count_label}</h2><ol class=\"comment-list\">${items}</ol><div id=\"respond\" class=\"comment-respond\"><h3 id=\"reply-title\" class=\"comment-reply-title\">Leave a Reply</h3><form action=\"/bp-comments-post.php\" method=\"post\" id=\"commentform\" class=\"comment-form\"><input type=\"hidden\" name=\"comment_post_ID\" value=\"${post_id}\"><p class=\"comment-notes\">Your email address will not be published.</p><label for=\"author\">Name</label><input type=\"text\" id=\"author\" name=\"author\" required><label for=\"email\">Email</label><input type=\"email\" id=\"email\" name=\"email\" required><label for=\"comment\">Comment</label><textarea id=\"comment\" name=\"comment\" required></textarea><p><input name=\"submit\" type=\"submit\" id=\"submit\" class=\"submit\" value=\"Post Comment\"></p></form></div></section>"
     body
 }
 

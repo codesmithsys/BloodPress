@@ -1,4 +1,4 @@
-namespace bloodpress.wp
+namespace bloodpress.bp
 
 /// Shared BloodPress primitives: escaping, options, request parsing, responses.
 /// Escape text for HTML output.
@@ -42,7 +42,7 @@ pub fn json_esc(s: str) -> str {
         .replace("\t", "\\t")
 }
 
-/// Read an option from `wp_options`, returning `fallback` when unset.
+/// Read an option from `bp_options`, returning `fallback` when unset.
 pub fn option(key: str, fallback: str) -> str needs { sql.Db } fails { sql.Error } {
     match bloodpress.config.get(key)? {
         .Some(v) => v
