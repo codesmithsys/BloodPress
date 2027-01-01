@@ -108,6 +108,14 @@ pub service Site {
     @http.request(req)
     fn admin_upload(req: http.Request) -> http.Response
 
+    @http.post(path: "/wp-admin/upload.php", body_plan: .Buffer, max_body: 11264000)
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_upload_submit(req: http.Request, body: [u8]) -> http.Response
+
+    @http.get(path: "/media/{id}")
+    fn serve_media(id: i64) -> http.Response
+
     @http.get(path: "/wp-admin/themes.php")
     @http.request(req)
     fn admin_themes(req: http.Request) -> http.Response
@@ -197,7 +205,7 @@ pub service Site {
 
 }
 
-layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clock } {
+layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clock, std.sys.Fs } {
     fn home(req: http.Request) -> http.Response {
         if !is_installed_safe() {
             return bloodpress.wp.redirect("/wp-admin/install.php")
@@ -468,8 +476,56 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
 
     fn admin_upload(req: http.Request) -> http.Response {
         match admin_guard(req) {
-            .Some(u) => try { bloodpress.admin.placeholder(u, "Media", "upload.php", "Media library is not available in this BloodPress build yet.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .Some(u) => try { bloodpress.admin.media_library(u, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
             .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/upload.php")
+        }
+    }
+
+    fn admin_upload_submit(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let ct = req.header("Content-Type") ?? ""
+                let (filename, mime, file_bytes) = bloodpress.media.parse_multipart(ct, body)
+                if filename.len() == 0 || file_bytes.len() == 0 {
+                    return try { bloodpress.admin.media_library(u, "No valid file found in upload.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+                }
+                let detected = bloodpress.media.detect_type(file_bytes)
+                if detected.len() == 0 || detected != mime || !bloodpress.media.is_allowed_type(mime) {
+                    return try { bloodpress.admin.media_library(u, "File type not allowed.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+                }
+                if file_bytes.len() > 10485760 {
+                    return try { bloodpress.admin.media_library(u, "File too large (max 10MB).")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+                }
+                let result = try { bloodpress.media.save_upload(u.id, filename, mime, file_bytes)? } catch { _ => 0i64 }
+                if result > 0 {
+                    try { bloodpress.admin.media_library(u, "File uploaded successfully.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+                } else {
+                    try { bloodpress.admin.media_library(u, "Upload failed.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+                }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/upload.php")
+        }
+    }
+
+    fn serve_media(id: i64) -> http.Response {
+        let info = try { bloodpress.media.get_attachment(id)? } catch { _ => Option<bloodpress.media.AttachmentInfo>.None }
+        match info {
+            .Some(att) => {
+                if !bloodpress.media.is_contained(att.relative_path) {
+                    return bloodpress.wp.html(404u16, "Not found")
+                }
+                let bytes = try { bloodpress.media.read_file(att.relative_path)? } catch { _ => Vec.new<u8>() }
+                if bytes.len() == 0 {
+                    return bloodpress.wp.html(404u16, "Not found")
+                }
+                http.Response {
+                    status: 200u16
+                    content_type: att.mime_type
+                    headers: "X-Content-Type-Options: nosniff\r\n"
+                    body: http.Body.Bytes(bytes)
+                }
+            }
+            .None => bloodpress.wp.html(404u16, "Not found")
         }
     }
 

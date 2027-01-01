@@ -1,0 +1,343 @@
+namespace bloodpress.media
+
+/// Media library: multipart upload parsing, validation, storage, and serving.
+/// Allowed MIME types and their extensions.
+pub fn allowed_types() -> Vec<(str, str)> {
+    [
+        ("image/jpeg", "jpg"),
+        ("image/jpeg", "jpeg"),
+        ("image/png", "png"),
+        ("image/gif", "gif"),
+        ("image/webp", "webp"),
+        ("image/avif", "avif"),
+        ("application/pdf", "pdf"),
+        ("audio/mpeg", "mp3"),
+        ("audio/wav", "wav"),
+        ("audio/ogg", "ogg"),
+        ("video/mp4", "mp4"),
+        ("video/webm", "webm"),
+    ]
+}
+
+/// Check if a MIME type is allowed.
+pub fn is_allowed_type(mime: str) -> bool {
+    for (m, _): (str, str) in allowed_types() {
+        if m == mime { return true }
+    }
+    false
+}
+
+/// Get extension for a MIME type.
+pub fn extension_for(mime: str) -> str {
+    for (m, ext): (str, str) in allowed_types() {
+        if m == mime { return ext.clone() }
+    }
+    ""
+}
+
+/// Detect MIME type from file magic bytes.
+pub fn detect_type(bytes: [u8]) -> str {
+    if bytes.len() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF {
+        return "image/jpeg"
+    }
+    if bytes.len() >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47 && bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A {
+        return "image/png"
+    }
+    if bytes.len() >= 6 && bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38 {
+        return "image/gif"
+    }
+    if bytes.len() >= 12 && bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50 {
+        return "image/webp"
+    }
+    if bytes.len() >= 5 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46 && bytes[4] == 0x2D {
+        return "application/pdf"
+    }
+    if bytes.len() >= 3 && bytes[0] == 0x49 && bytes[1] == 0x44 && bytes[2] == 0x33 {
+        return "audio/mpeg"
+    }
+    if bytes.len() >= 4 && bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 {
+        return "audio/wav"
+    }
+    if bytes.len() >= 4 && bytes[0] == 0x4F && bytes[1] == 0x67 && bytes[2] == 0x67 && bytes[3] == 0x53 {
+        return "audio/ogg"
+    }
+    if bytes.len() >= 8 && bytes[4] == 0x66 && bytes[5] == 0x74 && bytes[6] == 0x79 && bytes[7] == 0x70 {
+        return "video/mp4"
+    }
+    if bytes.len() >= 4 && bytes[0] == 0x1A && bytes[1] == 0x45 && bytes[2] == 0xDF && bytes[3] == 0xA3 {
+        return "video/webm"
+    }
+    ""
+}
+
+/// Sanitize a filename: strip path components, keep only safe chars.
+pub fn sanitize_filename(name: str) -> str {
+    let base = name.clone()
+    // Find last slash or backslash
+    let slash_idx = try { std.text.rfind(base, "/")? } catch { _ => 0u64 }
+    let back_idx = try { std.text.rfind(base, "\\")? } catch { _ => 0u64 }
+    let idx = if slash_idx > back_idx { slash_idx } else { back_idx }
+    if idx > 0 && idx < base.len() {
+        let trimmed = base[idx + 1..].clone()
+        base = trimmed
+    }
+    // Keep only safe characters
+    let result = ""
+    for i in 0..base.len() {
+        let b = base.byte(i)
+        if (b >= 0x30 && b <= 0x39) || (b >= 0x41 && b <= 0x5A) || (b >= 0x61 && b <= 0x7A) || b == 0x2E || b == 0x2D || b == 0x5F {
+            result.push(base[i..i+1].clone())
+        }
+    }
+    if result.len() == 0 { "unnamed" } else { result }
+}
+
+/// Extract the boundary string from Content-Type header.
+pub fn extract_boundary(content_type: str) -> str {
+    let ct = content_type
+    let idx = try { std.text.find(ct, "boundary=")? } catch { _ => 0u64 }
+    if idx == 0u64 && !ct.contains("boundary=") {
+        return ""
+    }
+    let after = ct[idx + 9..].clone()
+    if after.len() > 0 && after.byte(0) == 0x22 {
+        let end = try { std.text.find(after[1..], "\"")? } catch { _ => 0u64 }
+        if end > 0 {
+            return after[1..end + 1].clone()
+        }
+    }
+    let end = 0u64
+    while end < after.len() && after.byte(end) != 0x3B && after.byte(end) != 0x20 {
+        end = end + 1
+    }
+    after[0..end].clone()
+}
+
+/// Attachment info struct.
+@derive(sql.Row)
+pub struct AttachmentInfo {
+    pub id: i64
+    pub filename: str
+    pub mime_type: str
+    pub relative_path: str
+    pub author_id: i64
+    pub date: str
+}
+
+/// Get attachment info.
+pub fn get_attachment(id: i64) -> Option<AttachmentInfo> needs { sql.Db } fails { sql.Error } {
+    let post = bloodpress.posts.get(id)?
+    match post {
+        .Some(p) => {
+            if p.post_type != "attachment" { return Option<AttachmentInfo>.None }
+            let path = bloodpress.postmeta.get(id, "_wp_attached_file")?
+            let mime = bloodpress.postmeta.get(id, "_wp_attachment_mime_type")?
+            let name = bloodpress.postmeta.get(id, "_wp_attachment_original_name")?
+            Option<AttachmentInfo>.Some(AttachmentInfo {
+                id: p.id,
+                filename: name ?? p.post_title,
+                mime_type: mime ?? "application/octet-stream",
+                relative_path: path ?? "",
+                author_id: p.post_author,
+                date: p.post_date,
+            })
+        }
+        .None => Option<AttachmentInfo>.None
+    }
+}
+
+/// List attachments with pagination.
+pub fn list_attachments(page: i64, per_page: i64) -> Vec<AttachmentInfo> needs { sql.Db } fails { sql.Error } {
+    let posts = bloodpress.posts.list_all("attachment")?
+    let result = Vec.new<AttachmentInfo>()
+    let start = (page - 1) * per_page
+    let end = start + per_page
+    let idx = 0i64
+    for p in posts {
+        if idx >= start && idx < end {
+            let path = bloodpress.postmeta.get(p.id, "_wp_attached_file")?
+            let mime = bloodpress.postmeta.get(p.id, "_wp_attachment_mime_type")?
+            let name = bloodpress.postmeta.get(p.id, "_wp_attachment_original_name")?
+            result.push(AttachmentInfo {
+                id: p.id,
+                filename: (name ?? p.post_title).clone(),
+                mime_type: (mime ?? "application/octet-stream").clone(),
+                relative_path: (path ?? "").clone(),
+                author_id: p.post_author,
+                date: p.post_date.clone(),
+            })
+        }
+        idx = idx + 1
+    }
+    result
+}
+
+/// Count attachments.
+pub fn count_attachments() -> i64 needs { sql.Db } fails { sql.Error } {
+    sql.scalar_opt<i64>("SELECT COUNT(*) FROM wp_posts WHERE post_type = 'attachment'", [])?.unwrap_or(0)
+}
+
+/// Save an uploaded file and create an attachment record.
+pub fn save_upload(user_id: i64, filename: str, mime_type: str, file_bytes: [u8]) -> i64 needs { sql.Db, std.sys.Clock, std.sys.Fs, std.sys.Random } fails { sql.Error, std.sys.IoError, std.os.Errno } {
+    let detected = detect_type(file_bytes)
+    if detected.len() == 0 || detected != mime_type {
+        fail std.sys.IoError { kind: std.sys.IoKind.Other { code: 0 }, path: "" }
+    }
+    if !is_allowed_type(mime_type) {
+        fail std.sys.IoError { kind: std.sys.IoKind.Other { code: 0 }, path: "" }
+    }
+    if file_bytes.len() > 10485760 {
+        fail std.sys.IoError { kind: std.sys.IoKind.Other { code: 0 }, path: "" }
+    }
+
+    let raw = std.sys.Random.bytes(16)?
+    let hex_name = std.enc.hex_str(raw)
+    let ext = extension_for(mime_type)
+    let stored_name = "${hex_name}.${ext}"
+
+    let now = std.time.format_rfc3339(std.time.Timestamp { ns: std.time.wall_ns() })
+    let year = now[0..4]
+    let month = now[5..7]
+    let dir = "wp-content/uploads/${year}/${month}"
+    let full_path = "${dir}/${stored_name}"
+
+    let _ = try { std.sys.Fs.create_dir("wp-content")? } catch { _ => () }
+    let _ = try { std.sys.Fs.create_dir("wp-content/uploads")? } catch { _ => () }
+    let _ = try { std.sys.Fs.create_dir("wp-content/uploads/${year}")? } catch { _ => () }
+    let _ = try { std.sys.Fs.create_dir(dir)? } catch { _ => () }
+
+    std.sys.Fs.write_atomic(full_path, file_bytes)?
+
+    let safe_name = sanitize_filename(filename)
+    let post_id = bloodpress.posts.create(user_id, safe_name, "", "attachment")?
+
+    bloodpress.postmeta.set(post_id, "_wp_attached_file", full_path)?
+    bloodpress.postmeta.set(post_id, "_wp_attachment_mime_type", mime_type)?
+    bloodpress.postmeta.set(post_id, "_wp_attachment_original_name", safe_name)?
+
+    post_id
+}
+
+/// Delete an attachment (record only - file deletion not available in Blood Fs).
+pub fn delete_attachment(id: i64) needs { sql.Db } fails { sql.Error } {
+    let info = get_attachment(id)?
+    match info {
+        .Some(_) => {
+            bloodpress.postmeta.delete_all(id)?
+            bloodpress.posts.delete(id)?
+        }
+        .None => {}
+    }
+}
+
+/// Verify a relative path is contained under the uploads root.
+pub fn is_contained(path: str) -> bool {
+    if path.contains("..") { return false }
+    if !path.starts_with("wp-content/uploads/") { return false }
+    true
+}
+
+/// Read a file's bytes from disk.
+pub fn read_file(path: str) -> Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let b = std.sys.Fs.read_regular_bounded_nofollow(path, 104857600)?
+    b.into_vec()
+}
+
+/// Multipart parsing: extract filename, content-type, and file bytes from a multipart body.
+/// Returns (filename, content_type, file_bytes) or empty on failure.
+pub fn parse_multipart(content_type: str, body: [u8]) -> (str, str, Vec<u8>) {
+    let boundary = extract_boundary(content_type)
+    if boundary.len() == 0 {
+        return ("", "", Vec.new<u8>())
+    }
+    let delim = "--${boundary}"
+    // Find first part
+    let body_str = try { std.text.from_utf8(body.to_vec())? } catch { _ => "" }
+    // We work with bytes directly
+    let delim_bytes = std.bytes.of_str(delim)
+    // Find first occurrence of delimiter
+    let pos = 0u64
+    // Skip preamble
+    // Find first boundary
+    let first_boundary = find_bytes(body, delim_bytes, 0)
+    if first_boundary == body.len() {
+        return ("", "", Vec.new<u8>())
+    }
+    pos = first_boundary + delim_bytes.len()
+    // Skip CRLF after boundary
+    if pos + 2 <= body.len() && body[pos] == 0x0D && body[pos+1] == 0x0A {
+        pos = pos + 2
+    }
+    // Parse headers until blank line
+    let filename = ""
+    let part_ct = ""
+    let header_end = pos
+    while header_end + 3 < body.len() {
+        if body[header_end] == 0x0D && body[header_end+1] == 0x0A && body[header_end+2] == 0x0D && body[header_end+3] == 0x0A {
+            break
+        }
+        header_end = header_end + 1
+    }
+    // Parse headers
+    let headers = body[pos..header_end]
+    let headers_str = try { std.text.from_utf8(headers.to_vec())? } catch { _ => "" }
+    // Extract filename from Content-Disposition
+    let fn_idx = try { std.text.find(headers_str, "filename=\"")? } catch { _ => 0u64 }
+    if fn_idx > 0 || headers_str.contains("filename=\"") {
+        let after_fn = headers_str[fn_idx + 10..]
+        let end_fn = try { std.text.find(after_fn, "\"")? } catch { _ => 0u64 }
+        if end_fn > 0 {
+            filename = after_fn[0..end_fn].clone()
+        }
+    }
+    // Extract content-type
+    let ct_idx = try { std.text.find(headers_str, "Content-Type:")? } catch { _ => 0u64 }
+    if ct_idx > 0 || headers_str.contains("Content-Type:") {
+        let after_ct = headers_str[ct_idx + 13..]
+        let ct_end = 0u64
+        while ct_end < after_ct.len() && after_ct.byte(ct_end) != 0x0D {
+            ct_end = ct_end + 1
+        }
+        part_ct = after_ct[0..ct_end].trim().clone()
+    }
+    if part_ct.len() == 0 {
+        part_ct = "application/octet-stream"
+    }
+
+    // File data starts after blank line
+    let data_start = header_end + 4
+    // Find closing boundary
+    let closing = "--${boundary}--"
+    let closing_bytes = std.bytes.of_str(closing)
+    let data_end = find_bytes(body, closing_bytes, data_start)
+    let actual_end = data_end
+    // Remove trailing CRLF before boundary
+    if actual_end > data_start + 2 && body[actual_end - 2] == 0x0D && body[actual_end - 1] == 0x0A {
+        actual_end = actual_end - 2
+    }
+    let file_bytes = body[data_start..actual_end].to_vec()
+
+    if file_bytes.len() > 10485760 {
+        return ("", "", Vec.new<u8>())
+    }
+
+    (filename, part_ct, file_bytes)
+}
+
+fn find_bytes(haystack: [u8], needle: [u8], start: u64) -> u64 {
+    if needle.len() == 0 { return start }
+    if start + needle.len() > haystack.len() { return haystack.len() }
+    let i = start
+    while i + needle.len() <= haystack.len() {
+        let matched = true
+        for j in 0..needle.len() {
+            if haystack[i + j] != needle[j] {
+                matched = false
+                break
+            }
+        }
+        if matched { return i }
+        i = i + 1
+    }
+    haystack.len()
+}

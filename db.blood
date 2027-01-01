@@ -96,5 +96,16 @@ pub fn migrate() needs { sql.Db } fails { sql.Error } {
             comment_parent INTEGER NOT NULL DEFAULT 0,
             user_id INTEGER NOT NULL DEFAULT 0
         );
+
+        CREATE TABLE IF NOT EXISTS wp_nonces (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            token_digest TEXT NOT NULL UNIQUE,
+            user_id INTEGER NOT NULL,
+            action TEXT NOT NULL,
+            expires_at INTEGER NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_wp_nonces_digest ON wp_nonces(token_digest);
+        CREATE INDEX IF NOT EXISTS idx_wp_nonces_expiry ON wp_nonces(expires_at);
     """)?
 }

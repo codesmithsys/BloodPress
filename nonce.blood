@@ -1,27 +1,64 @@
 namespace bloodpress.nonce
 
-/// CSRF token (nonce) generation and verification.
-/// Generate a nonce token bound to an action and user id.
-pub fn create(user_id: i64, action: str) -> str needs { std.sys.Random, std.sys.Clock } fails { std.os.Errno } {
-    let raw = std.sys.Random.bytes(16)?
+/// One-time CSRF tokens stored as digests in SQLite.
+/// Issue a nonce: generate random token, store its digest, return the raw token.
+pub fn issue(user_id: i64, action: str) -> str needs { sql.Db, std.sys.Random, std.sys.Clock, crypto.Crypto } fails { sql.Error, std.os.Errno, crypto.Error } {
+    let raw = std.sys.Random.bytes(24)?
     let token = std.enc.hex_str(raw)
-    let ts = std.time.wall_ns()
-    "${token}:${user_id}:${action}:${ts}"
+    let digest = bloodpress.auth.hash_password(token)?
+    let expires = std.time.wall_ns() + 7200000000000  // 2 hours in ns
+    let _ = sql.exec(
+        "INSERT INTO wp_nonces(token_digest, user_id, action, expires_at) VALUES(?, ?, ?, ?)",
+        [sql.text(digest), sql.int(user_id), sql.text(action), sql.int(expires)],
+    )?
+    token
 }
 
-/// Verify a nonce token (checks format; expiry check is caller's responsibility).
-pub fn verify(token: str, user_id: i64, action: str) -> bool {
-    let parts = token.split(":")
-    if parts.len() != 4 {
-        return false
+/// Consume a nonce: verify digest+user+action+expiry, delete if valid.
+pub fn consume(token: str, user_id: i64, action: str) -> bool needs { sql.Db, std.sys.Clock, crypto.Crypto } fails { sql.Error, crypto.Error, std.Malformed } {
+    let now = std.time.wall_ns()
+    let rows = sql.query_as<NonceRow>(
+        "SELECT id, token_digest, user_id, action, expires_at FROM wp_nonces WHERE user_id = ? AND action = ? AND expires_at > ?",
+        [sql.int(user_id), sql.text(action), sql.int(now)],
+    )?
+    for row in rows {
+        if bloodpress.auth.verify_password(token, row.token_digest)? {
+            let _ = sql.exec("DELETE FROM wp_nonces WHERE id = ?", [sql.int(row.id)])?
+            return true
+        }
     }
-    let t_uid = try { std.text.parse_i64(parts.get(1) ?? "")? } catch { _ => -1i64 }
-    if t_uid != user_id {
-        return false
+    false
+}
+
+@derive(sql.Row)
+struct NonceRow {
+    pub id: i64
+    pub token_digest: str
+    pub user_id: i64
+    pub action: str
+    pub expires_at: i64
+}
+
+/// Clean up expired nonces.
+pub fn cleanup() needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    let now = std.time.wall_ns()
+    let _ = sql.exec("DELETE FROM wp_nonces WHERE expires_at <= ?", [sql.int(now)])?
+}
+
+test "nonce issue and consume" {
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.sys.SystemFs, sql.sqlite.Memory, crypto.awslc.Sys, crypto.awslc.Live } {
+        bloodpress.db.migrate()?
+        let token = issue(1, "test.action")?
+        assert consume(token, 1, "test.action")?
+        assert !consume(token, 1, "test.action")?
     }
-    let t_action = parts.get(2) ?? ""
-    if t_action != action {
-        return false
+}
+
+test "nonce wrong user or action" {
+    provide { std.sys.Clock.Live, std.sys.Random.Live, std.sys.SystemFs, sql.sqlite.Memory, crypto.awslc.Sys, crypto.awslc.Live } {
+        bloodpress.db.migrate()?
+        let token = issue(1, "test.action")?
+        assert !consume(token, 2, "test.action")?
+        assert !consume(token, 1, "other.action")?
     }
-    true
 }
