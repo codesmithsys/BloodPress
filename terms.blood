@@ -1,0 +1,77 @@
+namespace bloodpress.terms
+
+/// Terms and taxonomies — categories and tags.
+@derive(sql.Row)
+pub struct Term {
+    pub id: i64
+    pub name: str
+    pub slug: str
+    pub taxonomy: str
+    pub count: i64
+}
+
+/// Fetch one term by id.
+pub fn get(id: i64) -> Option<Term> needs { sql.Db } fails { sql.Error } {
+    sql.query_opt<Term>(
+        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM wp_terms t JOIN wp_term_taxonomy tt ON tt.term_id = t.id WHERE t.id = ?",
+        [sql.int(id)],
+    )?
+}
+
+/// List all terms in one taxonomy.
+pub fn list(taxonomy: str) -> Vec<Term> needs { sql.Db } fails { sql.Error } {
+    sql.query_as<Term>(
+        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM wp_terms t JOIN wp_term_taxonomy tt ON tt.term_id = t.id WHERE tt.taxonomy = ? ORDER BY t.name",
+        [sql.text(taxonomy)],
+    )?
+}
+
+/// Create a term in a taxonomy (idempotent on slug).
+pub fn create(name: str, taxonomy: str) -> i64 needs { sql.Db } fails { sql.Error } {
+    let slug = bloodpress.posts.slugify(name)
+    let existing = sql.scalar_opt<i64>("SELECT id FROM wp_terms WHERE slug = ?", [sql.text(slug)])?
+    if existing is .Some(id) {
+        id
+    } else {
+        let _ = sql.exec("INSERT INTO wp_terms(name, slug) VALUES(?, ?)", [sql.text(name), sql.text(slug)])?
+        let term_id = sql.scalar_opt<i64>("SELECT id FROM wp_terms WHERE slug = ?", [sql.text(slug)])?.unwrap_or(0)
+        let _ = sql.exec("INSERT INTO wp_term_taxonomy(term_id, taxonomy) VALUES(?, ?)", [sql.int(term_id), sql.text(taxonomy)])?
+        term_id
+    }
+}
+
+/// Assign a term to a post.
+pub fn assign(post_id: i64, term_id: i64) needs { sql.Db } fails { sql.Error } {
+    let tt = sql.scalar_opt<i64>("SELECT term_taxonomy_id FROM wp_term_taxonomy WHERE term_id = ?", [sql.int(term_id)])?
+    if tt is .Some(tt_id) {
+        let exists = sql.scalar_opt<i64>(
+            "SELECT term_taxonomy_id FROM wp_term_relationships WHERE object_id = ? AND term_taxonomy_id = ?",
+            [sql.int(post_id), sql.int(tt_id)],
+        )?
+        if exists is .None {
+            let _ = sql.exec("INSERT INTO wp_term_relationships(object_id, term_taxonomy_id) VALUES(?, ?)", [sql.int(post_id), sql.int(tt_id)])?
+            let _ = sql.exec("UPDATE wp_term_taxonomy SET count = count + 1 WHERE term_taxonomy_id = ?", [sql.int(tt_id)])?
+        }
+    }
+}
+
+/// Terms assigned to one post in a taxonomy.
+pub fn for_post(post_id: i64, taxonomy: str) -> Vec<Term> needs { sql.Db } fails { sql.Error } {
+    sql.query_as<Term>(
+        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM wp_terms t JOIN wp_term_taxonomy tt ON tt.term_id = t.id JOIN wp_term_relationships tr ON tr.term_taxonomy_id = tt.term_taxonomy_id WHERE tr.object_id = ? AND tt.taxonomy = ? ORDER BY t.name",
+        [sql.int(post_id), sql.text(taxonomy)],
+    )?
+}
+
+test "terms round-trip" {
+    provide { std.sys.Clock.Live, std.sys.Random.Live, sql.sqlite.Memory } {
+        bloodpress.db.migrate()?
+        let post = bloodpress.posts.create(1, "T", "body", "post")?
+        let cat = create("News", "category")?
+        assign(post, cat)?
+        let ts = for_post(post, "category")?
+        assert ts.len() == 1
+        assert ts.get(0)?.name == "News"
+        assert create("News", "category")? == cat
+    }
+}

@@ -1,0 +1,107 @@
+namespace bloodpress.comments
+
+/// Comments — the BloodPress equivalent of BloodPress `wp_comments`.
+@derive(sql.Row)
+pub struct Comment {
+    pub comment_id: i64
+    pub comment_post_id: i64
+    pub comment_author: str
+    pub comment_content: str
+    pub comment_date: str
+    pub comment_status: str
+}
+
+/// Approved comments for one post, oldest first.
+pub fn list_for_post(post_id: i64) -> Vec<Comment> needs { sql.Db } fails { sql.Error } {
+    sql.query_as<Comment>(
+        "SELECT comment_id, comment_post_id, comment_author, comment_content, comment_date, comment_status FROM wp_comments WHERE comment_post_id = ? AND comment_status = 'approve' ORDER BY comment_date ASC",
+        [sql.int(post_id)],
+    )?
+}
+
+/// Insert an approved comment and bump the post's comment_count.
+pub fn create(post_id: i64, author: str, content: str) -> i64 needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    create_with_status(post_id, author, "", content, "approve")?
+}
+
+/// Insert a comment with a chosen status and author email.
+pub fn create_with_status(post_id: i64, author: str, email: str, content: str, status: str) -> i64 needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    let now = std.time.format_rfc3339(std.time.Timestamp { ns: std.time.wall_ns() })
+    let _ = sql.exec(
+        "INSERT INTO wp_comments(comment_post_id, comment_author, comment_author_email, comment_content, comment_date, comment_status) VALUES(?, ?, ?, ?, ?, ?)",
+        [sql.int(post_id), sql.text(author), sql.text(email), sql.text(content), sql.text(now), sql.text(status)],
+    )?
+    let id = sql.scalar_opt<i64>("SELECT last_insert_rowid()", [])?.unwrap_or(0)
+    if status == "approve" {
+        let _ = sql.exec("UPDATE wp_posts SET comment_count = comment_count + 1 WHERE id = ?", [sql.int(post_id)])?
+    }
+    id
+}
+
+/// All comments, newest first (for wp-admin).
+pub fn list_all() -> Vec<Comment> needs { sql.Db } fails { sql.Error } {
+    sql.query_as<Comment>(
+        "SELECT comment_id, comment_post_id, comment_author, comment_content, comment_date, comment_status FROM wp_comments ORDER BY comment_date DESC, comment_id DESC",
+        [],
+    )?
+}
+
+/// Fetch one comment by id.
+pub fn get(id: i64) -> Option<Comment> needs { sql.Db } fails { sql.Error } {
+    sql.query_opt<Comment>(
+        "SELECT comment_id, comment_post_id, comment_author, comment_content, comment_date, comment_status FROM wp_comments WHERE comment_id = ?",
+        [sql.int(id)],
+    )?
+}
+
+/// Change a comment's approval status and keep the post's comment_count accurate.
+pub fn set_status(id: i64, status: str) needs { sql.Db } fails { sql.Error } {
+    let c = get(id)?
+    match c {
+        .Some(existing) => {
+            let _ = sql.exec("UPDATE wp_comments SET comment_status = ? WHERE comment_id = ?", [sql.text(status), sql.int(id)])?
+            if existing.comment_status != status {
+                let delta = if status == "approve" { 1i64 } else { -1i64 }
+                let _ = sql.exec(
+                    "UPDATE wp_posts SET comment_count = MAX(0, comment_count + ?) WHERE id = ?",
+                    [sql.int(delta), sql.int(existing.comment_post_id)],
+                )?
+            }
+        }
+        .None => {}
+    }
+}
+
+/// Permanently delete a comment.
+pub fn delete(id: i64) needs { sql.Db } fails { sql.Error } {
+    let c = get(id)?
+    match c {
+        .Some(existing) => {
+            if existing.comment_status == "approve" {
+                let _ = sql.exec("UPDATE wp_posts SET comment_count = MAX(0, comment_count - 1) WHERE id = ?", [sql.int(existing.comment_post_id)])?
+            }
+            let _ = sql.exec("DELETE FROM wp_comments WHERE comment_id = ?", [sql.int(id)])?
+        }
+        .None => {}
+    }
+}
+
+/// Move a comment to moderation and decrement the post count.
+pub fn hold(id: i64) needs { sql.Db } fails { sql.Error } {
+    let post_id = sql.scalar_opt<i64>("SELECT comment_post_id FROM wp_comments WHERE comment_id = ?", [sql.int(id)])?.unwrap_or(0)
+    let _ = sql.exec("UPDATE wp_comments SET comment_status = 'hold' WHERE comment_id = ?", [sql.int(id)])?
+    let _ = sql.exec("UPDATE wp_posts SET comment_count = CASE WHEN comment_count > 0 THEN comment_count - 1 ELSE 0 END WHERE id = ?", [sql.int(post_id)])?
+}
+
+test "comments round-trip" {
+    provide { std.sys.Clock.Live, std.sys.Random.Live, sql.sqlite.Memory } {
+        bloodpress.db.migrate()?
+        let post = bloodpress.posts.create(1, "T", "body", "post")?
+        let cid = create(post, "Ada", "Nice post!")?
+        assert list_for_post(post)?.len() == 1
+        let cs = list_for_post(post)?
+        assert cs.get(0)?.comment_author == "Ada"
+        hold(cid)?
+        assert list_for_post(post)?.len() == 0
+    }
+}

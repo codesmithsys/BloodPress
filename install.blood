@@ -1,0 +1,91 @@
+namespace bloodpress.install
+
+/// BloodPress `wp-admin/install.php` — first-run installation screen and default content.
+const WP_LOGO: str = "<svg class=\"wp-logo\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"84\" height=\"84\" role=\"img\" aria-label=\"BloodPress\"><circle cx=\"64\" cy=\"64\" r=\"60\" fill=\"#21759b\"/><text x=\"64\" y=\"92\" text-anchor=\"middle\" font-family=\"Georgia, 'Times New Roman', serif\" font-size=\"72\" font-style=\"italic\" font-weight=\"bold\" fill=\"#fff\">W</text></svg>"
+
+const INSTALL_CSS: str = "*{box-sizing:border-box}html,body{margin:0;padding:0}body{background:#f0f0f1;color:#3c434a;font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen-Sans,Ubuntu,Cantarell,'Helvetica Neue',sans-serif}a{color:#2271b1;text-decoration:none}a:hover{text-decoration:underline}.install-wrap{width:520px;max-width:calc(100% - 32px);margin:64px auto 40px;background:#fff;border:1px solid #dcdcde;padding:36px 44px 40px;box-shadow:0 1px 2px rgba(0,0,0,.04)}.logo{text-align:center;margin-bottom:24px}h1{font-size:28px;font-weight:400;margin:0 0 16px;color:#1d2327;line-height:1.3}h2{font-size:20px;font-weight:400;margin:24px 0 12px}.lead{color:#646970;margin:0 0 28px}label{display:block;font-weight:600;margin:18px 0 6px;color:#2c3338}input[type=text],input[type=password],input[type=email]{width:100%;padding:8px 10px;border:1px solid #8c8f94;border-radius:4px;font:inherit;background:#fff;color:#2c3338}input:focus{outline:2px solid #2271b1;border-color:#2271b1}.hint{font-size:12px;color:#646970;margin:6px 0 0}.privacy{margin:20px 0;display:flex;align-items:flex-start;gap:8px;font-weight:400}.privacy input{margin-top:3px}.submit{padding:10px 22px;background:#2271b1;color:#fff;border:1px solid #135e96;border-radius:4px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.submit:hover{background:#135e96}.notice{background:#fcf0f1;border-left:4px solid #d63638;padding:10px 12px;color:#8a2426;margin:0 0 20px}.success{text-align:center}.success h1{font-size:32px;margin-bottom:12px}.success p{color:#646970;margin:0 0 24px}.button-large{font-size:14px;padding:10px 24px}.footer{text-align:center;color:#646970;font-size:12px;margin:20px 0 40px}.footer a{color:#646970}"
+
+fn page(title: str, move body: str) -> http.Response {
+    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>${bloodpress.wp.esc(title)} &rsaquo; BloodPress</title><style>${INSTALL_CSS}</style></head><body>${body}<p class=\"footer\"><a href=\"https://bloodpress.org/\">Powered by BloodPress</a></p></body></html>"
+    bloodpress.wp.html(200u16, move html)
+}
+
+/// Render the install form (GET /wp-admin/install.php or /setup).
+pub fn form(error: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    if bloodpress.wp.is_installed()? {
+        return success()?
+    }
+    let notice = if error.len() > 0 { "<div class=\"notice\">${bloodpress.wp.esc(error)}</div>" } else { "" }
+    let body = "<div class=\"install-wrap\"><div class=\"logo\">${WP_LOGO}</div><h1>Welcome to BloodPress</h1><p class=\"lead\">Before you begin, we need some details about your site. You can always change these later.</p>${notice}<form method=\"post\" action=\"/wp-admin/install.php\"><label for=\"site_title\">Site Title</label><input type=\"text\" id=\"site_title\" name=\"site_title\" value=\"\" required><label for=\"uname\">Username</label><input type=\"text\" id=\"uname\" name=\"uname\" required><label for=\"pwd\">Password</label><input type=\"password\" id=\"pwd\" name=\"pwd\" minlength=\"8\" required><p class=\"hint\">Hint: Make it strong &mdash; stored using Argon2id.</p><label for=\"email\">Your Email</label><input type=\"email\" id=\"email\" name=\"email\" required><p class=\"privacy\"><input type=\"checkbox\" id=\"privacy\" name=\"privacy\" value=\"1\" checked><label for=\"privacy\" style=\"margin:0;font-weight:400\">Encourage search engines to index this site</label></p><p><button type=\"submit\" class=\"submit button-large\">Install BloodPress</button></p></form></div>"
+    page("Installation", move body)
+}
+
+/// BloodPress "Success!" screen shown after installation (step=2).
+pub fn success() -> http.Response needs { sql.Db } fails { sql.Error } {
+    let body = "<div class=\"install-wrap success\"><div class=\"logo\">${WP_LOGO}</div><h1>Success!</h1><p>BloodPress has been installed. Have fun with your new site.</p><p><a class=\"submit button-large\" href=\"/wp-login.php\">Log In</a></p></div>"
+    page("Success", move body)
+}
+
+/// Perform the installation (POST /wp-admin/install.php).
+pub fn run(body: [u8]) -> http.Response needs { sql.Db, std.sys.Clock, crypto.Crypto, std.sys.Random } fails { sql.Error, crypto.Error, std.os.Errno } {
+    if bloodpress.wp.is_installed()? {
+        return success()?
+    }
+    let pairs = bloodpress.wp.body_pairs(body)
+    let site_title = bloodpress.wp.field(pairs, "site_title")
+    let login = bloodpress.wp.field(pairs, "uname")
+    let email = bloodpress.wp.field(pairs, "email")
+    let password = bloodpress.wp.field(pairs, "pwd")
+    if site_title.len() == 0 || login.len() == 0 || email.len() == 0 || password.len() == 0 {
+        return form("Please fill in all fields.")?
+    }
+    if password.len() < 8 {
+        return form("Password must be at least 8 characters.")?
+    }
+    if !email.contains("@") {
+        return form("Please enter a valid email address.")?
+    }
+    let done = try {
+        bloodpress.db.migrate()?
+        install_data(site_title, login, email, password)?
+        true
+    } catch { _ => false }
+    if done {
+        bloodpress.wp.redirect("/wp-admin/install.php?step=2")
+    } else {
+        form("Installation failed. That username or email may already exist.")?
+    }
+}
+
+/// Populate default BloodPress options, administrator, category, post, page, and comment.
+fn install_data(site_title: str, login: str, email: str, password: str) -> i64 needs { sql.Db, std.sys.Clock, crypto.Crypto, std.sys.Random } fails { sql.Error, crypto.Error, std.os.Errno } {
+    for (key, value): (str, str) in bloodpress.wp.default_options() {
+        bloodpress.wp.set_option(key, value)?
+    }
+    bloodpress.wp.set_option("blogname", site_title)?
+    bloodpress.wp.set_option("admin_email", email)?
+    let uid = bloodpress.users.register(login, email, password, "administrator")?
+    let cat = bloodpress.terms.create("Uncategorized", "category")?
+    let hello = bloodpress.posts.create(
+        uid,
+        "Hello world!",
+        "Welcome to BloodPress. This is your first post. Edit or delete it, then start writing!",
+        "post",
+    )?
+    bloodpress.terms.assign(hello, cat)?
+    let _ = bloodpress.comments.create_with_status(
+        hello,
+        "A BloodPress Commenter",
+        "wapuu@bloodpress.example",
+        "Hi, this is a comment.<br />To get started with moderating, editing, and deleting comments, please visit the Comments screen in the dashboard.<br />Commenter comes from the BloodPress commenter example.",
+        "approve",
+    )?
+    let _ = bloodpress.posts.create(
+        uid,
+        "Sample Page",
+        "This is an example page. It&#8217;s different from a blog post because it will stay in one place and will show up in your site navigation (in most themes). Most people start with an About page that introduces them to potential site visitors.",
+        "page",
+    )?
+    bloodpress.wp.set_option("bp_installed", "1")?
+    uid
+}

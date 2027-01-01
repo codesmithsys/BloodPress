@@ -1,0 +1,27 @@
+namespace bloodpress.nonce
+
+/// CSRF token (nonce) generation and verification.
+/// Generate a nonce token bound to an action and user id.
+pub fn create(user_id: i64, action: str) -> str needs { std.sys.Random, std.sys.Clock } fails { std.os.Errno } {
+    let raw = std.sys.Random.bytes(16)?
+    let token = std.enc.hex_str(raw)
+    let ts = std.time.wall_ns()
+    "${token}:${user_id}:${action}:${ts}"
+}
+
+/// Verify a nonce token (checks format; expiry check is caller's responsibility).
+pub fn verify(token: str, user_id: i64, action: str) -> bool {
+    let parts = token.split(":")
+    if parts.len() != 4 {
+        return false
+    }
+    let t_uid = try { std.text.parse_i64(parts.get(1) ?? "")? } catch { _ => -1i64 }
+    if t_uid != user_id {
+        return false
+    }
+    let t_action = parts.get(2) ?? ""
+    if t_action != action {
+        return false
+    }
+    true
+}

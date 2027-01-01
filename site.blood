@@ -1,0 +1,642 @@
+namespace bloodpress.site
+
+/// Unified WordPress-compatible HTTP router (BloodPress).
+@derive(http.Api)
+pub service Site {
+    // Frontend
+    @http.get(path: "/")
+    @http.request(req)
+    fn home(req: http.Request) -> http.Response
+
+    @http.get(path: "/post/{id}")
+    @http.request(req)
+    fn post(id: i64, req: http.Request) -> http.Response
+
+    // Install
+    @http.get(path: "/wp-admin/install.php")
+    fn install() -> http.Response
+
+    @http.post(path: "/wp-admin/install.php")
+    @http.raw_body(body)
+    fn install_submit(body: [u8]) -> http.Response
+
+    @http.get(path: "/setup")
+    fn setup() -> http.Response
+
+    @http.post(path: "/setup")
+    @http.raw_body(body)
+    fn setup_submit(body: [u8]) -> http.Response
+
+    // Login / logout
+    @http.get(path: "/wp-login.php")
+    @http.request(req)
+    fn login_page(req: http.Request) -> http.Response
+
+    @http.post(path: "/wp-login.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn login_submit(req: http.Request, body: [u8]) -> http.Response
+
+    // Admin
+    @http.get(path: "/wp-admin/")
+    @http.request(req)
+    fn admin_index(req: http.Request) -> http.Response
+
+    @http.get(path: "/wp-admin/edit.php")
+    @http.request(req)
+    fn admin_edit(req: http.Request) -> http.Response
+
+    @http.get(path: "/wp-admin/post-new.php")
+    @http.request(req)
+    fn admin_post_new(req: http.Request) -> http.Response
+
+    @http.get(path: "/wp-admin/post.php")
+    @http.request(req)
+    fn admin_post(req: http.Request) -> http.Response
+
+    @http.post(path: "/wp-admin/post.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_post_save(req: http.Request, body: [u8]) -> http.Response
+
+    @http.post(path: "/wp-admin/post-new.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_post_new_save(req: http.Request, body: [u8]) -> http.Response
+
+    @http.get(path: "/wp-admin/edit-comments.php")
+    @http.request(req)
+    fn admin_comments(req: http.Request) -> http.Response
+
+    @http.post(path: "/wp-admin/edit-comments.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_comments_action(req: http.Request, body: [u8]) -> http.Response
+
+    @http.get(path: "/wp-admin/edit-tags.php")
+    @http.request(req)
+    fn admin_terms(req: http.Request) -> http.Response
+
+    @http.post(path: "/wp-admin/edit-tags.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_terms_action(req: http.Request, body: [u8]) -> http.Response
+
+    @http.get(path: "/wp-admin/users.php")
+    @http.request(req)
+    fn admin_users(req: http.Request) -> http.Response
+
+    @http.get(path: "/wp-admin/options-general.php")
+    @http.request(req)
+    fn admin_settings(req: http.Request) -> http.Response
+
+    @http.post(path: "/wp-admin/options-general.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_settings_save(req: http.Request, body: [u8]) -> http.Response
+
+    @http.get(path: "/wp-admin/profile.php")
+    @http.request(req)
+    fn admin_profile(req: http.Request) -> http.Response
+
+    @http.post(path: "/wp-admin/profile.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_profile_save(req: http.Request, body: [u8]) -> http.Response
+
+    @http.get(path: "/wp-admin/upload.php")
+    @http.request(req)
+    fn admin_upload(req: http.Request) -> http.Response
+
+    @http.get(path: "/wp-admin/themes.php")
+    @http.request(req)
+    fn admin_themes(req: http.Request) -> http.Response
+
+    @http.get(path: "/wp-admin/plugins.php")
+    @http.request(req)
+    fn admin_plugins(req: http.Request) -> http.Response
+
+    @http.get(path: "/wp-admin/link-manager.php")
+    @http.request(req)
+    fn admin_links(req: http.Request) -> http.Response
+
+    // Comments submission
+    @http.post(path: "/wp-comments-post.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn comment_submit(req: http.Request, body: [u8]) -> http.Response
+
+    // REST API
+    @http.get(path: "/feed/")
+    fn feed_rss() -> http.Response
+
+    @http.get(path: "/feed")
+    fn feed_rss2() -> http.Response
+
+    @http.get(path: "/feed/atom/")
+    fn feed_atom() -> http.Response
+
+    @http.get(path: "/wp-json/")
+    fn rest_index() -> http.Response
+
+    @http.get(path: "/wp-json/wp/v2/posts")
+    fn rest_posts() -> http.Response
+
+    @http.get(path: "/wp-json/wp/v2/posts/{id}")
+    fn rest_post(id: i64) -> http.Response
+
+    @http.put(path: "/wp-json/wp/v2/posts/{id}")
+    @http.request(req)
+    @http.raw_body(body)
+    fn rest_update_post(id: i64, req: http.Request, body: [u8]) -> http.Response
+
+    @http.patch(path: "/wp-json/wp/v2/posts/{id}")
+    @http.request(req)
+    @http.raw_body(body)
+    fn rest_patch_post(id: i64, req: http.Request, body: [u8]) -> http.Response
+
+    @http.delete(path: "/wp-json/wp/v2/posts/{id}")
+    @http.request(req)
+    fn rest_delete_post(id: i64, req: http.Request) -> http.Response
+
+    @http.get(path: "/wp-json/wp/v2/pages")
+    fn rest_pages() -> http.Response
+
+    @http.get(path: "/wp-json/wp/v2/pages/{id}")
+    fn rest_page(id: i64) -> http.Response
+
+    @http.get(path: "/wp-json/wp/v2/comments")
+    fn rest_comments() -> http.Response
+
+    @http.delete(path: "/wp-json/wp/v2/comments/{id}")
+    @http.request(req)
+    fn rest_delete_comment(id: i64, req: http.Request) -> http.Response
+
+    @http.patch(path: "/wp-json/wp/v2/comments/{id}")
+    @http.request(req)
+    @http.raw_body(body)
+    fn rest_update_comment(id: i64, req: http.Request, body: [u8]) -> http.Response
+
+    @http.get(path: "/wp-json/wp/v2/categories")
+    fn rest_categories() -> http.Response
+
+    @http.get(path: "/wp-json/wp/v2/tags")
+    fn rest_tags() -> http.Response
+
+    @http.get(path: "/wp-json/wp/v2/users")
+    fn rest_users() -> http.Response
+
+    @http.get(path: "/wp-json/wp/v2/settings")
+    @http.request(req)
+    fn rest_settings(req: http.Request) -> http.Response
+
+    @http.post(path: "/wp-json/wp/v2/posts")
+    @http.request(req)
+    @http.raw_body(body)
+    fn rest_create_post(req: http.Request, body: [u8]) -> http.Response
+
+}
+
+layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clock } {
+    fn home(req: http.Request) -> http.Response {
+        if !is_installed_safe() {
+            return bloodpress.wp.redirect("/wp-admin/install.php")
+        }
+        let qp = bloodpress.wp.query_pairs(req)
+        let p = bloodpress.wp.field(qp, "p")
+        let page_id = bloodpress.wp.field(qp, "page_id")
+        let cat = bloodpress.wp.field(qp, "cat")
+        let tag = bloodpress.wp.field(qp, "tag")
+        let s = bloodpress.wp.field(qp, "s")
+        let author = bloodpress.wp.field(qp, "author")
+        if p.len() > 0 {
+            let id = try { std.text.parse_i64(p)? } catch { _ => 0i64 }
+            match try { bloodpress.posts.get_published(id)? } catch { _ => Option<bloodpress.posts.Post>.None } {
+                .Some(post) => {
+                    let article = try { bloodpress.theme.post_article(post, 1i64)? } catch { _ => "<p>Could not render post.</p>" }
+                    try { bloodpress.theme.layout(post.post_title, move article, true)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+                }
+                .None => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.wp.html(404u16, "Not found") }
+            }
+        } else if page_id.len() > 0 {
+            let id = try { std.text.parse_i64(page_id)? } catch { _ => 0i64 }
+            match try { bloodpress.posts.get_published_of_type(id, "page")? } catch { _ => Option<bloodpress.posts.Post>.None } {
+                .Some(post) => {
+                    let article = try { bloodpress.theme.post_article(post, 1i64)? } catch { _ => "<p>Could not render page.</p>" }
+                    try { bloodpress.theme.layout(post.post_title, move article, true)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+                }
+                .None => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.wp.html(404u16, "Not found") }
+            }
+        } else if cat.len() > 0 {
+            let id = try { std.text.parse_i64(cat)? } catch { _ => 0i64 }
+            let tt = try { sql.scalar_opt<i64>("SELECT term_taxonomy_id FROM wp_term_taxonomy WHERE term_id = ?", [sql.int(id)])?.unwrap_or(0i64) } catch { _ => 0i64 }
+            let posts = if tt > 0 { try { bloodpress.posts.by_term(tt)? } catch { _ => Vec.new<bloodpress.posts.Post>() } } else { Vec.new<bloodpress.posts.Post>() }
+            let term_name = try { match bloodpress.terms.get(id)? { .Some(t) => t.name, .None => "Category" } } catch { _ => "Category" }
+            let header = bloodpress.theme.page_header("Category: ${bloodpress.wp.esc(term_name)}")
+            let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
+            try { bloodpress.theme.layout("Category: ${term_name}", move main, true)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+        } else if tag.len() > 0 {
+            let id = try { std.text.parse_i64(tag)? } catch { _ => 0i64 }
+            let tt = try { sql.scalar_opt<i64>("SELECT term_taxonomy_id FROM wp_term_taxonomy WHERE term_id = ?", [sql.int(id)])?.unwrap_or(0i64) } catch { _ => 0i64 }
+            let posts = if tt > 0 { try { bloodpress.posts.by_term(tt)? } catch { _ => Vec.new<bloodpress.posts.Post>() } } else { Vec.new<bloodpress.posts.Post>() }
+            let term_name = try { match bloodpress.terms.get(id)? { .Some(t) => t.name, .None => "Tag" } } catch { _ => "Tag" }
+            let header = bloodpress.theme.page_header("Tag: ${bloodpress.wp.esc(term_name)}")
+            let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
+            try { bloodpress.theme.layout("Tag: ${term_name}", move main, true)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+        } else if s.len() > 0 {
+            let posts = try { bloodpress.posts.search(s)? } catch { _ => Vec.new<bloodpress.posts.Post>() }
+            let header = bloodpress.theme.page_header("Search Results for: ${bloodpress.wp.esc(s)}")
+            let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
+            try { bloodpress.theme.layout("Search: ${s}", move main, true)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+        } else if author.len() > 0 {
+            let id = try { std.text.parse_i64(author)? } catch { _ => 0i64 }
+            let posts = try { bloodpress.posts.by_author(id)? } catch { _ => Vec.new<bloodpress.posts.Post>() }
+            let name = try { match bloodpress.users.get(id)? { .Some(u) => u.display_name, .None => "Author" } } catch { _ => "Author" }
+            let header = bloodpress.theme.page_header("Author: ${bloodpress.wp.esc(name)}")
+            let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
+            try { bloodpress.theme.layout("Author: ${name}", move main, true)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+        } else {
+            let posts = try { bloodpress.posts.list("post")? } catch { _ => Vec.new<bloodpress.posts.Post>() }
+            let main = try { bloodpress.theme.loop_posts(posts, "")? } catch { _ => "<p>No posts yet.</p>" }
+            try { bloodpress.theme.layout("", move main, true)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+        }
+    }
+
+    fn post(id: i64, req: http.Request) -> http.Response {
+        if !is_installed_safe() {
+            return bloodpress.wp.redirect("/wp-admin/install.php")
+        }
+        match try { bloodpress.posts.get_published(id)? } catch { _ => Option<bloodpress.posts.Post>.None } {
+            .Some(p) => {
+                let article = try { bloodpress.theme.post_article(p, 1i64)? } catch { _ => "<p>Could not render post.</p>" }
+                try { bloodpress.theme.layout(p.post_title, move article, true)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.wp.html(404u16, "Not found") }
+        }
+    }
+
+    fn install() -> http.Response {
+        try { bloodpress.install.form("")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+    }
+
+    fn install_submit(body: [u8]) -> http.Response {
+        try { bloodpress.install.run(body)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+    }
+
+    fn setup() -> http.Response {
+        try { bloodpress.install.form("")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+    }
+
+    fn setup_submit(body: [u8]) -> http.Response {
+        try { bloodpress.install.run(body)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+    }
+
+    fn login_page(req: http.Request) -> http.Response {
+        let qp = bloodpress.wp.query_pairs(req)
+        let action = bloodpress.wp.field(qp, "action")
+        let loggedout = bloodpress.wp.field(qp, "loggedout")
+        let redirect_to = bloodpress.wp.field(qp, "redirect_to")
+        let rt = if redirect_to.len() > 0 { redirect_to } else { "/wp-admin/" }
+        if action == "logout" {
+            let cookie_header = req.header("Cookie")
+            try { bloodpress.login.logout(cookie_header)? } catch { _ => bloodpress.wp.redirect("/wp-login.php") }
+        } else {
+            let notice = if loggedout == "true" { "You are now logged out." } else { "" }
+            try { bloodpress.login.form("", notice, rt)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+        }
+    }
+
+    fn login_submit(req: http.Request, body: [u8]) -> http.Response {
+        try { bloodpress.login.submit(body)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+    }
+
+    fn admin_index(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => try { bloodpress.admin.dashboard(u, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/")
+        }
+    }
+
+    fn admin_edit(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let qp = bloodpress.wp.query_pairs(req)
+                let post_type = bloodpress.wp.field(qp, "post_type")
+                let pt = if post_type == "page" { "page" } else { "post" }
+                try { bloodpress.admin.posts_list(u, pt, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/edit.php")
+        }
+    }
+
+    fn admin_post_new(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let qp = bloodpress.wp.query_pairs(req)
+                let post_type = bloodpress.wp.field(qp, "post_type")
+                let pt = if post_type == "page" { "page" } else { "post" }
+                try { bloodpress.admin.post_editor(u, Option<bloodpress.posts.Post>.None, pt, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/post-new.php")
+        }
+    }
+
+    fn admin_post(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let qp = bloodpress.wp.query_pairs(req)
+                let action = bloodpress.wp.field(qp, "action")
+                let id = try { std.text.parse_i64(bloodpress.wp.field(qp, "post"))? } catch { _ => 0i64 }
+                if action == "delete" && id > 0 {
+                    let _ = try { bloodpress.posts.delete(id)? } catch { _ => () }
+                    try { bloodpress.admin.posts_list(u, "post", "Post deleted.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+                } else {
+                    let post = try { bloodpress.posts.get(id)? } catch { _ => Option<bloodpress.posts.Post>.None }
+                    let post_type = match post {
+                        .Some(p) => p.post_type
+                        .None => "post"
+                    }
+                    try { bloodpress.admin.post_editor(u, post, post_type, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+                }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/")
+        }
+    }
+
+    fn admin_post_save(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let pairs = bloodpress.wp.body_pairs(body)
+                try { bloodpress.admin.save_post(u, pairs)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/")
+        }
+    }
+
+    fn admin_post_new_save(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let pairs = bloodpress.wp.body_pairs(body)
+                try { bloodpress.admin.save_post(u, pairs)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/post-new.php")
+        }
+    }
+
+    fn admin_comments(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => try { bloodpress.admin.comments_list(u, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/edit-comments.php")
+        }
+    }
+
+    fn admin_comments_action(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let pairs = bloodpress.wp.body_pairs(body)
+                try { bloodpress.admin.comment_action(u, pairs)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/edit-comments.php")
+        }
+    }
+
+    fn admin_terms(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let qp = bloodpress.wp.query_pairs(req)
+                let taxonomy = bloodpress.wp.field(qp, "taxonomy")
+                let tax = if taxonomy.len() > 0 { taxonomy } else { "category" }
+                try { bloodpress.admin.terms_list(u, tax, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/edit-tags.php")
+        }
+    }
+
+    fn admin_terms_action(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let qp = bloodpress.wp.query_pairs(req)
+                let taxonomy = bloodpress.wp.field(qp, "taxonomy")
+                let tax = if taxonomy.len() > 0 { taxonomy } else { "category" }
+                let pairs = bloodpress.wp.body_pairs(body)
+                try { bloodpress.admin.term_action(u, tax, pairs)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/edit-tags.php")
+        }
+    }
+
+    fn admin_users(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => try { bloodpress.admin.users_list(u, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/users.php")
+        }
+    }
+
+    fn admin_settings(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => try { bloodpress.admin.settings(u, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/options-general.php")
+        }
+    }
+
+    fn admin_settings_save(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let pairs = bloodpress.wp.body_pairs(body)
+                try { bloodpress.admin.settings_save(u, pairs)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/options-general.php")
+        }
+    }
+
+    fn admin_profile(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => try { bloodpress.admin.profile(u, "")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/profile.php")
+        }
+    }
+
+    fn admin_profile_save(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let pairs = bloodpress.wp.body_pairs(body)
+                try { bloodpress.admin.profile_save(u, pairs)? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/profile.php")
+        }
+    }
+
+    fn admin_upload(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => try { bloodpress.admin.placeholder(u, "Media", "upload.php", "Media library is not available in this BloodPress build yet.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/upload.php")
+        }
+    }
+
+    fn admin_themes(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => try { bloodpress.admin.placeholder(u, "Themes", "themes.php", "Theme management is not available in this BloodPress build yet.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/themes.php")
+        }
+    }
+
+    fn admin_plugins(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => try { bloodpress.admin.placeholder(u, "Plugins", "plugins.php", "Plugin management is not available in this BloodPress build yet.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/plugins.php")
+        }
+    }
+
+    fn admin_links(req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => try { bloodpress.admin.placeholder(u, "Links", "link-manager.php", "Link management is not available in this BloodPress build yet.")? } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+            .None => bloodpress.wp.redirect("/wp-login.php?redirect_to=/wp-admin/link-manager.php")
+        }
+    }
+
+    fn comment_submit(req: http.Request, body: [u8]) -> http.Response {
+        let pairs = bloodpress.wp.body_pairs(body)
+        let post_id = try { std.text.parse_i64(bloodpress.wp.field(pairs, "comment_post_ID"))? } catch { _ => 0i64 }
+        let author = bloodpress.wp.field(pairs, "author")
+        let email = bloodpress.wp.field(pairs, "email")
+        let comment = bloodpress.wp.field(pairs, "comment")
+        let mod = try { bloodpress.wp.option("comment_moderation", "0")? } catch { _ => "0" }
+        let status = if mod == "1" { "hold" } else { "approve" }
+        let _ = try { bloodpress.comments.create_with_status(post_id, author, email, comment, status)? } catch { _ => 0i64 }
+        bloodpress.wp.redirect("/?p=${post_id}#comments")
+    }
+
+    fn feed_rss() -> http.Response {
+        try { bloodpress.wp.xml(200u16, bloodpress.feed.rss2()?) } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+    }
+
+    fn feed_rss2() -> http.Response {
+        try { bloodpress.wp.xml(200u16, bloodpress.feed.rss2()?) } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+    }
+
+    fn feed_atom() -> http.Response {
+        try { bloodpress.wp.xml(200u16, bloodpress.feed.atom()?) } catch { _ => bloodpress.wp.html(500u16, "Internal Server Error") }
+    }
+
+    fn rest_index() -> http.Response {
+        bloodpress.wp.json(200u16, bloodpress.rest.index())
+    }
+
+    fn rest_posts() -> http.Response {
+        try { bloodpress.wp.json(200u16, bloodpress.rest.posts_list()?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_post(id: i64) -> http.Response {
+        try { bloodpress.wp.json(200u16, bloodpress.rest.post_one(id)?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_pages() -> http.Response {
+        try { bloodpress.wp.json(200u16, bloodpress.rest.pages_list()?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_page(id: i64) -> http.Response {
+        try { bloodpress.wp.json(200u16, bloodpress.rest.page_one(id)?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_comments() -> http.Response {
+        try { bloodpress.wp.json(200u16, bloodpress.rest.comments_list()?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_categories() -> http.Response {
+        try { bloodpress.wp.json(200u16, bloodpress.rest.categories_list()?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_tags() -> http.Response {
+        try { bloodpress.wp.json(200u16, bloodpress.rest.tags_list()?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_users() -> http.Response {
+        try { bloodpress.wp.json(200u16, bloodpress.rest.users_list()?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_settings(req: http.Request) -> http.Response {
+        let user = admin_guard(req)
+        match user {
+            .Some(u) => try { bloodpress.wp.json(200u16, bloodpress.rest.settings(Option<bloodpress.users.User>.Some(u))?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+            .None => bloodpress.wp.json(401u16, try { bloodpress.rest.settings(Option<bloodpress.users.User>.None)? } catch { _ => "{\"code\":\"rest_forbidden\"}" })
+        }
+    }
+
+    fn rest_create_post(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let body_str = try { std.text.from_utf8(body.to_vec())? } catch { _ => "" }
+                let pairs = bloodpress.wp.body_pairs(body)
+                let title = if bloodpress.wp.field(pairs, "title").len() > 0 { bloodpress.wp.field(pairs, "title") } else { bloodpress.wp.json_field(body_str, "title") }
+                let content = if bloodpress.wp.field(pairs, "content").len() > 0 { bloodpress.wp.field(pairs, "content") } else { bloodpress.wp.json_field(body_str, "content") }
+                let status = if bloodpress.wp.field(pairs, "status").len() > 0 { bloodpress.wp.field(pairs, "status") } else { bloodpress.wp.json_field(body_str, "status") }
+                try { bloodpress.wp.json(201u16, bloodpress.rest.create_post(u, title, content, status)?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+            }
+            .None => bloodpress.wp.json(401u16, "{\"code\":\"rest_forbidden\",\"message\":\"Sorry, you are not allowed to do that.\"}")
+        }
+    }
+    fn rest_update_post(id: i64, req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let body_str = try { std.text.from_utf8(body.to_vec())? } catch { _ => "" }
+                let pairs = bloodpress.wp.body_pairs(body)
+                let title = if bloodpress.wp.field(pairs, "title").len() > 0 { bloodpress.wp.field(pairs, "title") } else { bloodpress.wp.json_field(body_str, "title") }
+                let content = if bloodpress.wp.field(pairs, "content").len() > 0 { bloodpress.wp.field(pairs, "content") } else { bloodpress.wp.json_field(body_str, "content") }
+                let status = if bloodpress.wp.field(pairs, "status").len() > 0 { bloodpress.wp.field(pairs, "status") } else { bloodpress.wp.json_field(body_str, "status") }
+                try { bloodpress.wp.json(200u16, bloodpress.rest.update_post(id, title, content, status)?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+            }
+            .None => bloodpress.wp.json(401u16, "{\"code\":\"rest_forbidden\",\"message\":\"Sorry, you are not allowed to do that.\"}")
+        }
+    }
+
+    fn rest_patch_post(id: i64, req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let body_str = try { std.text.from_utf8(body.to_vec())? } catch { _ => "" }
+                let pairs = bloodpress.wp.body_pairs(body)
+                let title = if bloodpress.wp.field(pairs, "title").len() > 0 { bloodpress.wp.field(pairs, "title") } else { bloodpress.wp.json_field(body_str, "title") }
+                let content = if bloodpress.wp.field(pairs, "content").len() > 0 { bloodpress.wp.field(pairs, "content") } else { bloodpress.wp.json_field(body_str, "content") }
+                let status = if bloodpress.wp.field(pairs, "status").len() > 0 { bloodpress.wp.field(pairs, "status") } else { bloodpress.wp.json_field(body_str, "status") }
+                try { bloodpress.wp.json(200u16, bloodpress.rest.update_post(id, title, content, status)?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+            }
+            .None => bloodpress.wp.json(401u16, "{\"code\":\"rest_forbidden\",\"message\":\"Sorry, you are not allowed to do that.\"}")
+        }
+    }
+
+    fn rest_delete_post(id: i64, req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(_) => try { bloodpress.wp.json(200u16, bloodpress.rest.delete_post(id)?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+            .None => bloodpress.wp.json(401u16, "{\"code\":\"rest_forbidden\",\"message\":\"Sorry, you are not allowed to do that.\"}")
+        }
+    }
+
+    fn rest_delete_comment(id: i64, req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(_) => try { bloodpress.wp.json(200u16, bloodpress.rest.delete_comment(id)?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+            .None => bloodpress.wp.json(401u16, "{\"code\":\"rest_forbidden\",\"message\":\"Sorry, you are not allowed to do that.\"}")
+        }
+    }
+
+    fn rest_update_comment(id: i64, req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(_) => {
+                let body_str = try { std.text.from_utf8(body.to_vec())? } catch { _ => "" }
+                let pairs = bloodpress.wp.body_pairs(body)
+                let status = if bloodpress.wp.field(pairs, "status").len() > 0 { bloodpress.wp.field(pairs, "status") } else { bloodpress.wp.json_field(body_str, "status") }
+                let content = if bloodpress.wp.field(pairs, "content").len() > 0 { bloodpress.wp.field(pairs, "content") } else { bloodpress.wp.json_field(body_str, "content") }
+                try { bloodpress.wp.json(200u16, bloodpress.rest.update_comment(id, status, content)?) } catch { _ => bloodpress.wp.json(500u16, "{\"error\":\"server error\"}") }
+            }
+            .None => bloodpress.wp.json(401u16, "{\"code\":\"rest_forbidden\",\"message\":\"Sorry, you are not allowed to do that.\"}")
+        }
+    }
+
+}
+
+fn is_installed_safe() -> bool needs { sql.Db } {
+    try { bloodpress.wp.is_installed()? } catch { _ => false }
+}
+
+fn admin_guard(req: http.Request) -> Option<bloodpress.users.User> needs { sql.Db } {
+    let cookie_header = req.header("Cookie")
+    try { bloodpress.admin.current_user(cookie_header)? } catch { _ => Option<bloodpress.users.User>.None }
+}

@@ -1,0 +1,32 @@
+namespace bloodpress.auth
+
+/// Password hashing — Argon2id via crypto.awslc (AWS-LC).
+/// Stored format: "argon2:<hex salt>:<hex derived key>".
+pub fn hash_password(password: str) -> str needs { crypto.Crypto, std.sys.Random } fails { crypto.Error, std.os.Errno } {
+    let salt = std.sys.Random.bytes(16)?
+    let pw = std.bytes.of_str(password)
+    let dk = crypto.argon2.hash(pw, salt, crypto.argon2.Params {}, 32)?
+    "argon2:${std.enc.hex_str(salt)}:${std.enc.hex_str(dk)}"
+}
+
+pub fn verify_password(password: str, stored: str) -> bool needs { crypto.Crypto } fails { crypto.Error, std.Malformed } {
+    let parts = stored.split(":")
+    if parts.len() != 3 || (parts.get(0) ?? "") != "argon2" {
+        false
+    } else {
+        let salt = std.enc.hex_decode_vec(parts.get(1) ?? "")?
+        let want = std.enc.hex_decode_vec(parts.get(2) ?? "")?
+        let pw = std.bytes.of_str(password)
+        let dk = crypto.argon2.hash(pw, salt, crypto.argon2.Params {}, want.len())?
+        dk == want
+    }
+}
+
+test "password hash round-trips and rejects wrong password" {
+    provide { std.sys.Random.Live, crypto.awslc.Sys, crypto.awslc.Live } {
+        let h = hash_password("s3cret")?
+        assert verify_password("s3cret", h)?
+        assert !verify_password("wrong", h)?
+        assert !verify_password("s3cret", "garbage")?
+    }
+}

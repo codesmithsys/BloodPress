@@ -1,0 +1,24 @@
+# Local runtime data
+bloodpress.db
+bloodpress.db-*
+bloodpress.exe
+bp-out.txt
+bp-err.txt
+
+# User-uploaded media and generated content
+wp-content/uploads/
+
+# Build / native artifacts
+*.obj
+*.lib
+*.pdb
+*.ilk
+*.exp
+*.dll
+*.exe
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,167 @@
+namespace bloodpress.wp
+
+/// Shared BloodPress primitives: escaping, options, request parsing, responses.
+/// Escape text for HTML output.
+pub fn esc(s: str) -> str {
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+}
+
+/// Escape a value for an HTML attribute (single-quoted).
+pub fn esc_attr(s: str) -> str {
+    esc(s).replace("'", "&#039;")
+}
+
+/// Extract a simple string value for `key` from a JSON object body.
+/// Handles `"key":"value"` and `"key": "value"`; returns "" if not found.
+pub fn json_field(body: str, key: str) -> str {
+    let needle = "\"${key}\""
+    let idx = try { std.text.find(body, needle)? } catch { _ => 0u64 }
+    if idx == 0u64 && !body.contains(needle) {
+        return ""
+    }
+    let after = body[idx + needle.len()..]
+    // skip colon and whitespace
+    let i = 0u64
+    while i < after.len() && (after.byte(i) == 32u8 || after.byte(i) == 58u8 || after.byte(i) == 9u8) { i = i + 1u64 }
+    if i >= after.len() || after.byte(i) != 34u8 {
+        return ""
+    }
+    let start = i + 1u64
+    let rest = after[start..]
+    let end = 0u64
+    while end < rest.len() && rest.byte(end) != 34u8 { end = end + 1u64 }
+    rest[0..end].clone()
+}
+
+/// Escape a string for JSON output.
+pub fn json_esc(s: str) -> str {
+    s.replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+        .replace("\t", "\\t")
+}
+
+/// Read an option from `wp_options`, returning `fallback` when unset.
+pub fn option(key: str, fallback: str) -> str needs { sql.Db } fails { sql.Error } {
+    match bloodpress.config.get(key)? {
+        .Some(v) => v
+        .None => fallback
+    }
+}
+
+/// Set an option (insert or update).
+pub fn set_option(key: str, value: str) needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    bloodpress.config.set(key, value)?
+}
+
+/// Whether the site has completed installation.
+pub fn is_installed() -> bool needs { sql.Db } fails { sql.Error } {
+    match bloodpress.config.get("bp_installed")? {
+        .Some(_) => true
+        .None => false
+    }
+}
+
+/// The BloodPress login cookie name: `bloodpress_logged_in_<hash>`.
+pub fn cookie_name() -> str needs { sql.Db } fails { sql.Error } {
+    let siteurl = option("siteurl", "http://localhost:8090")?
+    let suffix = std.enc.hex_str(std.bytes.of_str(siteurl))
+    let short = if suffix.len() > 16 { suffix[0..16].clone() } else { suffix }
+    "bloodpress_logged_in_${short}"
+}
+
+/// Decode an `application/x-www-form-urlencoded` body into key/value pairs.
+pub fn body_pairs(body: [u8]) -> Vec<(str, str)> {
+    let s = try { std.text.from_utf8(body.to_vec())? } catch { _ => "" }
+    http.Form.parse(s)
+}
+
+/// Decode a URL query string (without leading `?`) into key/value pairs.
+pub fn query_pairs(req: http.Request) -> Vec<(str, str)> {
+    let s = try { std.text.from_utf8(req.query().to_vec())? } catch { _ => "" }
+    http.Form.parse(s)
+}
+
+/// First value of `key` in `pairs`, or `""`.
+pub fn field(pairs: [(str, str)], key: str) -> str {
+    http.Form.get_cloned(pairs, key) ?? ""
+}
+
+/// Build an HTML response with the given status.
+pub fn html(status: u16, move body: str) -> http.Response {
+    http.Response.ok(move body).with_content_type("text/html; charset=utf-8")
+}
+
+/// Build a 302 redirect response.
+pub fn redirect(location: str) -> http.Response {
+    let r = http.Response {
+        status: 302u16
+        content_type: "text/html; charset=utf-8"
+        headers: ""
+        body: http.Body.Text("")
+    }
+    r.with_header("Location", location)
+}
+
+/// Build a redirect that also sets a cookie.
+pub fn redirect_cookie(location: str, cookie: str) -> http.Response {
+    redirect(location).with_header("Set-Cookie", cookie)
+}
+
+/// Build an XML response.
+pub fn xml(status: u16, move body: str) -> http.Response {
+    http.Response {
+        status: status
+        content_type: "application/xml; charset=utf-8"
+        headers: ""
+        body: http.Body.Text(move body)
+    }
+}
+
+/// Build a JSON response.
+pub fn json(status: u16, move body: str) -> http.Response {
+    http.Response {
+        status: status
+        content_type: "application/json; charset=utf-8"
+        headers: ""
+        body: http.Body.Text(move body)
+    }
+}
+
+/// Format a BloodPress-style Set-Cookie header.
+pub fn login_cookie(value: str, delete: bool) -> str needs { sql.Db } fails { sql.Error } {
+    let opts = http.CookieOptions {
+        http_only: true
+        secure: false
+        same_site: http.SameSite.Lax
+        path: "/"
+        max_age: if delete { Option.Some(0u64) } else { Option.Some(1209600u64) }
+    }
+    http.Cookie.format(cookie_name()?, value, opts) ?? ""
+}
+
+/// Format a date for BloodPress display (`F j, Y`).
+pub fn format_date(rfc3339: str) -> str {
+    if rfc3339.len() >= 10 { rfc3339[0..10].clone() } else { rfc3339.clone() }
+}
+
+pub fn default_options() -> Vec<(str, str)> {
+    [
+        ("siteurl", "http://localhost:8090"),
+        ("home", "http://localhost:8090"),
+        ("blogname", "BloodPress"),
+        ("blogdescription", "Just another BloodPress site"),
+        ("admin_email", "admin@example.com"),
+        ("users_can_register", "0"),
+        ("default_role", "subscriber"),
+        ("timezone_string", "UTC"),
+        ("date_format", "F j, Y"),
+        ("time_format", "g:i a"),
+        ("posts_per_page", "10"),
+        ("comment_registration", "1"),
+        ("comment_moderation", "0"),
+        ("permalink_structure", ""),
+        ("blog_public", "1"),
+    ]
+}
