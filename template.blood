@@ -1,0 +1,494 @@
+namespace bloodpress.template
+
+// Safe BloodPress-native template renderer.
+//
+// Supported constructs (all other directives are a render error, never raw text):
+//   {{site.title}}               HTML-escaped substitution
+//   {{{post.content}}}           sanitized raw content slot (only `post.content`)
+//   {{> partial/name}}           include a declared partial (no path traversal)
+//   {{#each posts}}...{{/each}}  bounded loop over a named row collection
+//
+// Every value returned from here is an owned string; borrowed context is read-only.
+
+const MAX_TEMPLATE_BYTES: u64 = 262144
+const MAX_RENDER_DEPTH: i64 = 8
+const MAX_LOOP_ITEMS: i64 = 100
+
+/// One key/value pair used for variables and for partial-name/source maps.
+pub struct TPair {
+    pub key: str
+    pub value: str
+}
+
+/// A named loop collection; each row is a list of prefixed key/value pairs.
+pub struct TLoop {
+    pub name: str
+    pub rows: Vec<Vec<TPair>>
+}
+
+fn render_error(message: str) -> std.sys.IoError {
+    std.sys.IoError { kind: std.sys.IoKind.Other { code: 1 }, path: message.clone() }
+}
+
+fn fail_with(message: str) -> std.sys.IoError {
+    render_error(message)
+}
+
+/// Render a template source against flat variables, named loops, and partials.
+pub fn render(
+    source: str,
+    variables: Vec<TPair>,
+    loops: Vec<TLoop>,
+    partials: Vec<TPair>,
+) -> str fails { std.sys.IoError } {
+    if source.len() > MAX_TEMPLATE_BYTES {
+        fail render_error("template exceeds 256 KiB limit")
+    }
+    let no_row = Vec.new<TPair>()
+    expand(source, variables, no_row, loops, partials, 0i64)?
+}
+
+/// Recursive expansion scan. `row` is the current loop item (empty outside loops).
+fn expand(
+    source: str,
+    scope: Vec<TPair>,
+    row: Vec<TPair>,
+    loops: Vec<TLoop>,
+    partials: Vec<TPair>,
+    depth: i64,
+) -> str fails { std.sys.IoError } {
+    if depth > MAX_RENDER_DEPTH {
+        fail render_error("template render depth limit exceeded")
+    }
+    let out = ""
+    let i = 0u64
+    while i < source.len() {
+        let open = find_from(source, "{{", i)
+        if open >= source.len() {
+            out.push(source[i..source.len()])
+            break
+        }
+        if open > i {
+            out.push(source[i..open])
+        }
+        // Triple-brace raw slot vs ordinary double-brace tag.
+        let triple = open + 2 < source.len() && source.byte(open + 2) == 123u8
+        let content_start = if triple { open + 3 } else { open + 2 }
+        let close_marker = if triple { "}}}" } else { "}}" }
+        let close = find_from(source, close_marker, content_start)
+        if close >= source.len() {
+            fail render_error("malformed template: unclosed tag")
+        }
+        let inner = source[content_start..close].trim()
+        let after = close + close_marker.len()
+
+        if inner.starts_with("#each") {
+            let name = inner[5..].trim()
+            if name.len() == 0 {
+                fail render_error("malformed template: #each requires a collection name")
+            }
+            let end = match each_close(source, after) {
+                .Some(v) => v,
+                .None => fail render_error("malformed template: missing {{/each}}"),
+            }
+            let body = source[after..end.0]
+            match loop_index(name, loops) {
+                .Some(li) => {
+                    let count = 0i64
+                    for item in loops[li].rows {
+                        if count >= MAX_LOOP_ITEMS {
+                            break
+                        }
+                        let rendered = expand(body, scope, item, loops, partials, depth + 1)?
+                        out.push(rendered)
+                        count = count + 1
+                    }
+                }
+                .None => fail render_error("unknown template collection: ${name}"),
+            }
+            i = end.1
+        } else if inner.starts_with("/each") {
+            fail render_error("malformed template: unexpected {{/each}}")
+        } else if inner.starts_with(">") {
+            let name = inner[1..].trim()
+            let partial_source = partial_source(name, partials)?
+            let rendered = expand(partial_source, scope, row, loops, partials, depth + 1)?
+            out.push(rendered)
+            i = after
+        } else {
+            let path = inner.trim()
+            if path.len() == 0 {
+                fail render_error("malformed template: empty variable")
+            }
+            if triple {
+                if path != "post.content" {
+                    fail render_error("raw output is allowed only for post.content")
+                }
+                let raw = value_for(path, row, scope)?
+                out.push(sanitize_content(raw))
+            } else {
+                let value = value_for(path, row, scope)?
+                out.push(bloodpress.bp.esc(value))
+            }
+            i = after
+        }
+    }
+    out
+}
+
+/// Find the matching `{{/each}}`, accounting for nested each blocks.
+/// `start` is the byte just after the opening tag; the opening block counts as depth 1.
+/// Returns (close_tag_start, position_after_close_tag).
+fn each_close(source: str, start: u64) -> Option<(u64, u64)> {
+    let pos = start
+    let depth = 1i64
+    while depth > 0 {
+        let next_open = find_from(source, "{{#each", pos)
+        let next_close = find_from(source, "{{/each}}", pos)
+        if next_close >= source.len() {
+            return Option<(u64, u64)>.None
+        }
+        if next_open < next_close {
+            pos = next_open + 7u64
+            depth = depth + 1
+        } else {
+            depth = depth - 1
+            if depth == 0 {
+                return Option<(u64, u64)>.Some((next_close, next_close + 9u64))
+            }
+            pos = next_close + 9u64
+        }
+    }
+    Option<(u64, u64)>.None
+}
+
+fn loop_index(name: str, loops: Vec<TLoop>) -> Option<u64> {
+    let i = 0u64
+    for lp in loops {
+        if lp.name == name {
+            return Option<u64>.Some(i)
+        }
+        i = i + 1
+    }
+    Option<u64>.None
+}
+
+fn value_for(path: str, row: Vec<TPair>, scope: Vec<TPair>) -> str fails { std.sys.IoError } {
+    for p in row {
+        if p.key == path {
+            return p.value.clone()
+        }
+    }
+    for p in scope {
+        if p.key == path {
+            return p.value.clone()
+        }
+    }
+    fail render_error("unknown template variable: ${path}")
+}
+
+fn partial_source(name: str, partials: Vec<TPair>) -> str fails { std.sys.IoError } {
+    validate_partial_name(name)?
+    for p in partials {
+        if p.key == name {
+            return p.value.clone()
+        }
+    }
+    fail render_error("unknown template partial: ${name}")
+}
+
+/// Partials may only be relative declared names made of safe path characters.
+pub fn validate_partial_name(name: str) -> bool fails { std.sys.IoError } {
+    if name.len() == 0 || name.starts_with("/") || name.contains("..") || name.contains("\\") {
+        fail render_error("invalid partial name: ${name}")
+    }
+    let i = 0u64
+    while i < name.len() {
+        let b = name.byte(i)
+        let ok = (b >= 97u8 && b <= 122u8)
+            || (b >= 65u8 && b <= 90u8)
+            || (b >= 48u8 && b <= 57u8)
+            || b == 47u8
+            || b == 95u8
+            || b == 45u8
+        if !ok {
+            fail render_error("invalid partial name: ${name}")
+        }
+        i = i + 1
+    }
+    true
+}
+
+/// Find `needle` in `s` at or after byte offset `start`; returns s.len() when absent.
+fn find_from(s: str, needle: str, start: u64) -> u64 {
+    let n = needle.len()
+    if n == 0 {
+        return start
+    }
+    let i = start
+    while i + n <= s.len() {
+        let matched = true
+        for j in 0..n {
+            if s.byte(i + j) != needle.byte(j) {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            return i
+        }
+        i = i + 1
+    }
+    s.len()
+}
+
+/// Remove disallowed HTML tags/attributes while preserving safe text and formatting.
+pub fn sanitize_content(input: str) -> str {
+    let out = ""
+    let i = 0u64
+    while i < input.len() {
+        if input.byte(i) != 60u8 {
+            let next = find_from(input, "<", i)
+            out.push(input[i..next])
+            i = next
+        } else {
+            let gt = find_from(input, ">", i)
+            if gt >= input.len() {
+                out.push(input[i..input.len()])
+                break
+            }
+            let tag = input[i + 1..gt]
+            let closing = tag.len() > 0 && tag.byte(0) == 47u8
+            let name_start = if closing { 1u64 } else { 0u64 }
+            let ne = name_end(tag, name_start)
+            let name = tag[name_start..ne].clone()
+
+            if !closing && (eq_ci(name, "script") || eq_ci(name, "style")) {
+                let marker = "</${name}>"
+                let end = find_from(input, marker, gt + 1)
+                if end < input.len() {
+                    i = end + marker.len()
+                } else {
+                    i = input.len()
+                }
+            } else if is_allowed_tag(name) {
+                if closing {
+                    if !eq_ci(name, "br") {
+                        out.push("</${name}>")
+                    }
+                } else if eq_ci(name, "br") {
+                    out.push("<br>")
+                } else if eq_ci(name, "a") {
+                    let href = extract_attr(tag, "href")
+                    let title = extract_attr(tag, "title")
+                    if safe_href(href) {
+                        if title.len() > 0 {
+                            out.push("<a href=\"${bloodpress.bp.esc_attr(href)}\" title=\"${bloodpress.bp.esc_attr(title)}\">")
+                        } else {
+                            out.push("<a href=\"${bloodpress.bp.esc_attr(href)}\">")
+                        }
+                    } else {
+                        out.push("<a>")
+                    }
+                } else {
+                    out.push("<${name}>")
+                }
+                i = gt + 1
+            } else {
+                // Disallowed tag: drop the tag itself, keep its text content.
+                i = gt + 1
+            }
+        }
+    }
+    out
+}
+
+fn name_end(tag: str, start: u64) -> u64 {
+    let e = start
+    while e < tag.len() && is_name_byte(tag.byte(e)) {
+        e = e + 1
+    }
+    e
+}
+
+fn is_name_byte(b: u8) -> bool {
+    (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8) || (b >= 48u8 && b <= 57u8)
+}
+
+fn is_allowed_tag(name: str) -> bool {
+    let allowed = [
+        "p", "br", "strong", "em", "b", "i", "ul", "ol", "li", "blockquote", "code", "pre",
+        "a", "h1", "h2", "h3", "h4", "h5", "h6",
+    ]
+    for t in allowed {
+        if eq_ci(t, name) {
+            return true
+        }
+    }
+    false
+}
+
+/// ASCII case-insensitive string equality for HTML tag/attribute names.
+fn eq_ci(a: str, b: str) -> bool {
+    if a.len() != b.len() {
+        return false
+    }
+    let i = 0u64
+    while i < a.len() {
+        let ca = a.byte(i)
+        let cb = b.byte(i)
+        let la = if ca >= 65u8 && ca <= 90u8 { ca + 32u8 } else { ca }
+        let lb = if cb >= 65u8 && cb <= 90u8 { cb + 32u8 } else { cb }
+        if la != lb {
+            return false
+        }
+        i = i + 1
+    }
+    true
+}
+
+fn extract_attr(tag: str, attr: str) -> str {
+    let dq = "${attr}=\""
+    let sq = "${attr}='"
+    let pd = find_from(tag, dq, 0)
+    let ps = find_from(tag, sq, 0)
+    if pd < tag.len() {
+        let vs = pd + attr.len() + 2u64
+        let ve = find_from(tag, "\"", vs)
+        if ve < tag.len() {
+            return tag[vs..ve].clone()
+        }
+    }
+    if ps < tag.len() {
+        let vs = ps + attr.len() + 2u64
+        let ve = find_from(tag, "'", vs)
+        if ve < tag.len() {
+            return tag[vs..ve].clone()
+        }
+    }
+    ""
+}
+
+fn safe_href(h: str) -> bool {
+    let t = h.trim()
+    if t.len() == 0 {
+        return false
+    }
+    if t.contains(" ") || t.contains("\t") || t.contains("\n") || t.contains("\r") {
+        return false
+    }
+    let lower = std.text.ascii_lower_str(t)
+    if lower.starts_with("javascript:") || lower.starts_with("data:") || lower.starts_with("vbscript:") {
+        return false
+    }
+    if t.starts_with("//") {
+        return false
+    }
+    if t.starts_with("/") || t.starts_with("#") {
+        return true
+    }
+    lower.starts_with("http://") || lower.starts_with("https://")
+}
+
+fn tpair(key: str, value: str) -> TPair {
+    TPair { key: key.clone(), value: value.clone() }
+}
+
+test "render escapes ordinary substitutions" {
+    let vars = Vec.new<TPair>()
+    vars.push(tpair("site.title", "A < B & \"C\""))
+    let out = render("<h1>{{site.title}}</h1>", vars, Vec.new<TLoop>(), Vec.new<TPair>())?
+    assert out == "<h1>A &lt; B &amp; &quot;C&quot;</h1>"
+}
+
+test "render passes literal text and unknown keys fail" {
+    let out = render("plain text", Vec.new<TPair>(), Vec.new<TLoop>(), Vec.new<TPair>())?
+    assert out == "plain text"
+    let failed = try {
+        let _ = render("{{missing}}", Vec.new<TPair>(), Vec.new<TLoop>(), Vec.new<TPair>())?
+        false
+    } catch { _ => true }
+    assert failed
+}
+
+test "raw slot only renders sanitized post content" {
+    let vars = Vec.new<TPair>()
+    vars.push(tpair("post.content", "<p>ok</p><script>alert(1)</script>"))
+    let out = render("{{{post.content}}}", vars, Vec.new<TLoop>(), Vec.new<TPair>())?
+    assert out == "<p>ok</p>"
+    let bad_raw = try {
+        let _ = render("{{{site.title}}}", vars, Vec.new<TLoop>(), Vec.new<TPair>())?
+        false
+    } catch { _ => true }
+    assert bad_raw
+}
+
+test "each loop repeats row template" {
+    let row1 = Vec.new<TPair>()
+    row1.push(tpair("post.title", "First"))
+    let row2 = Vec.new<TPair>()
+    row2.push(tpair("post.title", "Second"))
+    let rows = Vec.new<Vec<TPair>>()
+    rows.push(row1)
+    rows.push(row2)
+    let loops = Vec.new<TLoop>()
+    loops.push(TLoop { name: "posts", rows: rows })
+    let out = render("{{#each posts}}<p>{{post.title}}</p>{{/each}}", Vec.new<TPair>(), loops, Vec.new<TPair>())?
+    assert out == "<p>First</p><p>Second</p>"
+    let unknown = try {
+        let _ = render("{{#each nope}}x{{/each}}", Vec.new<TPair>(), Vec.new<TLoop>(), Vec.new<TPair>())?
+        false
+    } catch { _ => true }
+    assert unknown
+}
+
+test "partials expand and reject traversal" {
+    let parts = Vec.new<TPair>()
+    parts.push(tpair("header", "HEAD"))
+    let out = render("{{> header}}!", Vec.new<TPair>(), Vec.new<TLoop>(), parts)?
+    assert out == "HEAD!"
+    let traversal = try {
+        let bad_parts = Vec.new<TPair>()
+        bad_parts.push(tpair("../../etc/passwd", "x"))
+        let _ = render("{{> ../../etc/passwd}}", Vec.new<TPair>(), Vec.new<TLoop>(), bad_parts)?
+        false
+    } catch { _ => true }
+    assert traversal
+}
+
+test "recursive partials are stopped by depth limit" {
+    let parts = Vec.new<TPair>()
+    let n: i64 = 10
+    let k: i64 = 0
+    while k < n {
+        let next = k + 1
+        let src = if k < n - 1 { "{{> p${next}}}" } else { "END" }
+        parts.push(tpair("p${k}", src))
+        k = k + 1
+    }
+    let failed = try {
+        let _ = render("{{> p0}}", Vec.new<TPair>(), Vec.new<TLoop>(), parts)?
+        false
+    } catch { _ => true }
+    assert failed
+}
+
+test "malformed unclosed each is rejected" {
+    let failed = try {
+        let _ = render("{{#each posts}}oops", Vec.new<TPair>(), Vec.new<TLoop>(), Vec.new<TPair>())?
+        false
+    } catch { _ => true }
+    assert failed
+}
+
+test "sanitizer keeps formatting and removes dangerous content" {
+    let clean = sanitize_content("<p>Hi <strong>there</strong></p><br><a href=\"https://example.com/a?b=1\">Link</a>")
+    assert clean.contains("<strong>there</strong>")
+    assert clean.contains("href=\"https://example.com/a?b=1\"")
+    let evil = sanitize_content("<a href=\"javascript:alert(1)\" onclick=\"x\">x</a><script>bad</script><svg onload=\"x\"/><p class=\"c\">ok</p>")
+    assert !evil.contains("javascript")
+    assert !evil.contains("onclick")
+    assert !evil.contains("<script")
+    assert !evil.contains("<svg")
+    assert evil.contains("<p>ok</p>")
+}
