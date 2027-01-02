@@ -1,0 +1,9 @@
+{
+  "slug": "starter",
+  "name": "BloodPress Starter",
+  "version": "0.1.0",
+  "description": "A minimal, readable single-column starting point for custom BloodPress themes.",
+  "author": "BloodPress",
+  "templates": ["index", "single", "page", "archive", "404"],
+  "style": "style.css"
+}

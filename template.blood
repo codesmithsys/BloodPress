@@ -121,8 +121,8 @@ fn expand(
                 fail render_error("malformed template: empty variable")
             }
             if triple {
-                if path != "post.content" {
-                    fail render_error("raw output is allowed only for post.content")
+                if path != "post.content" && path != "comment.content" {
+                    fail render_error("raw output is allowed only for sanitized content slots")
                 }
                 let raw = value_for(path, row, scope)?
                 out.push(sanitize_content(raw))

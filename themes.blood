@@ -1,0 +1,321 @@
+namespace bloodpress.themes
+
+// BloodPress-native theme catalog, fixed-root file access, and template hierarchy.
+//
+// A theme lives at `bp-content/themes/<slug>/` with a `bloodpress-theme.json`
+// manifest, declared `.html` templates, optional `partials/`, and `style.css`.
+// Slugs and template names are strictly allowlisted, so every path built here is
+// beneath the fixed themes root; there is no arbitrary filesystem read.
+
+const THEMES_ROOT: str = "bp-content/themes"
+const MANIFEST_NAME: str = "bloodpress-theme.json"
+const MAX_TEMPLATE_BYTES: u64 = 262144
+
+/// Installed/built-in theme metadata.
+pub struct Theme {
+    pub slug: str
+    pub name: str
+    pub version: str
+    pub description: str
+}
+
+/// A template chosen by the hierarchy resolver, with the theme that supplied it.
+pub struct ResolvedTemplate {
+    pub theme: str
+    pub name: str
+    pub source: str
+}
+
+/// Strict slug rule: lowercase letters, digits, underscore and hyphen, 1..64 chars.
+pub fn is_valid_slug(slug: str) -> bool {
+    let len = slug.len()
+    if len < 1 || len > 64 {
+        return false
+    }
+    if slug == "." || slug == ".." || slug.contains("..") || slug.contains("/") || slug.contains("\\") {
+        return false
+    }
+    let i = 0u64
+    while i < len {
+        let b = slug.byte(i)
+        let ok = (b >= 97u8 && b <= 122u8)
+            || (b >= 48u8 && b <= 57u8)
+            || b == 95u8
+            || b == 45u8
+        if !ok {
+            return false
+        }
+        i = i + 1
+    }
+    true
+}
+
+/// Logical template names themes are allowed to override. Partials map to files.
+pub fn is_allowed_template(name: str) -> bool {
+    let allowed = [
+        "front-page", "home", "index", "single", "page", "singular", "archive",
+        "category", "tag", "author", "search", "404", "header", "footer",
+    ]
+    for t in allowed {
+        if t == name {
+            return true
+        }
+    }
+    false
+}
+
+/// Map a logical template name to its theme-relative file path.
+pub fn template_file(logical: str) -> str {
+    if logical == "header" {
+        "partials/header.html"
+    } else if logical == "footer" {
+        "partials/footer.html"
+    } else {
+        "${logical}.html"
+    }
+}
+
+/// Ordered hierarchy candidates for a route kind.
+/// Kinds: front, home, single, page, category, tag, author, search, 404, archive.
+pub fn candidates(kind: str) -> Vec<str> {
+    let v = Vec.new<str>()
+    if kind == "front" {
+        v.push("front-page")
+        v.push("home")
+        v.push("index")
+    } else if kind == "home" {
+        v.push("home")
+        v.push("index")
+    } else if kind == "single" {
+        v.push("single")
+        v.push("singular")
+        v.push("index")
+    } else if kind == "page" {
+        v.push("page")
+        v.push("singular")
+        v.push("index")
+    } else if kind == "category" {
+        v.push("category")
+        v.push("archive")
+        v.push("index")
+    } else if kind == "tag" {
+        v.push("tag")
+        v.push("archive")
+        v.push("index")
+    } else if kind == "author" {
+        v.push("author")
+        v.push("archive")
+        v.push("index")
+    } else if kind == "search" {
+        v.push("search")
+        v.push("archive")
+        v.push("index")
+    } else if kind == "404" {
+        v.push("404")
+        v.push("index")
+    } else {
+        v.push("archive")
+        v.push("index")
+    }
+    v
+}
+
+pub fn theme_dir(slug: str) -> str {
+    "${THEMES_ROOT}/${slug}"
+}
+
+pub fn template_path(slug: str, logical: str) -> str {
+    "${THEMES_ROOT}/${slug}/${template_file(logical)}"
+}
+
+pub fn manifest_path(slug: str) -> str {
+    "${THEMES_ROOT}/${slug}/${MANIFEST_NAME}"
+}
+
+/// Parse a manifest's JSON into Theme metadata, tolerating missing optional fields.
+pub fn parse_manifest(json: str, fallback_slug: str) -> Theme {
+    let slug_value = bloodpress.bp.json_field(json, "slug")
+    let name_value = bloodpress.bp.json_field(json, "name")
+    let version_value = bloodpress.bp.json_field(json, "version")
+    let desc_value = bloodpress.bp.json_field(json, "description")
+    let slug = if slug_value.len() > 0 { slug_value } else { fallback_slug.clone() }
+    let name = if name_value.len() > 0 { name_value } else { slug.clone() }
+    let version = if version_value.len() > 0 { version_value } else { "0.0.0".clone() }
+    let description = if desc_value.len() > 0 { desc_value } else { "".clone() }
+    Theme { slug: slug, name: name, version: version, description: description }
+}
+
+/// Read and parse a theme's manifest; None when missing/invalid on disk.
+pub fn read_manifest(slug: str) -> Option<Theme> needs { std.sys.Fs } {
+    if !is_valid_slug(slug) {
+        return Option<Theme>.None
+    }
+    let path = manifest_path(slug)
+    let json = try { std.sys.Fs.read_text(path)? } catch { _ => "" }
+    if json.len() == 0 {
+        return Option<Theme>.None
+    }
+    Option<Theme>.Some(parse_manifest(json, slug))
+}
+
+/// Read one allowlisted template from a theme using a bounded, no-follow open.
+pub fn read_template(slug: str, logical: str) -> Option<str> needs { std.sys.Fs } {
+    if !is_valid_slug(slug) || !is_allowed_template(logical) {
+        return Option<str>.None
+    }
+    let path = template_path(slug, logical)
+    let bytes = try {
+        let b = std.sys.Fs.read_regular_bounded_nofollow(path, MAX_TEMPLATE_BYTES)?
+        b.into_vec()
+    } catch { _ => Vec.new<u8>() }
+    if bytes.len() == 0 {
+        return Option<str>.None
+    }
+    let text = try { std.text.from_utf8(bytes)? } catch { _ => "" }
+    if text.len() == 0 {
+        return Option<str>.None
+    }
+    Option<str>.Some(text)
+}
+
+/// Resolve a route kind to template source: active theme hierarchy first, then classic.
+pub fn resolve(active_slug: str, kind: str) -> Option<ResolvedTemplate> needs { std.sys.Fs } {
+    for name in candidates(kind) {
+        match read_template(active_slug, name) {
+            .Some(source) => {
+                return Option<ResolvedTemplate>.Some(ResolvedTemplate {
+                    theme: active_slug.clone(),
+                    name: name.clone(),
+                    source: source,
+                })
+            }
+            .None => {}
+        }
+    }
+    if active_slug != "classic" {
+        for name in candidates(kind) {
+            match read_template("classic", name) {
+                .Some(source) => {
+                    return Option<ResolvedTemplate>.Some(ResolvedTemplate {
+                        theme: "classic".clone(),
+                        name: name.clone(),
+                        source: source,
+                    })
+                }
+                .None => {}
+            }
+        }
+    }
+    Option<ResolvedTemplate>.None
+}
+
+/// Load header/footer partials, preferring the active theme and falling back to classic.
+pub fn load_partials(active_slug: str) -> Vec<bloodpress.template.TPair> needs { std.sys.Fs } {
+    let out = Vec.new<bloodpress.template.TPair>()
+    let names = ["header", "footer"]
+    for pname in names {
+        let source = ""
+        match read_template(active_slug, pname) {
+            .Some(s) => source = s,
+            .None => {}
+        }
+        if source.len() == 0 && active_slug != "classic" {
+            match read_template("classic", pname) {
+                .Some(s) => source = s,
+                .None => {}
+            }
+        }
+        if source.len() > 0 {
+            out.push(bloodpress.template.TPair { key: pname.clone(), value: source })
+        }
+    }
+    out
+}
+
+/// The themes shipped with BloodPress; created themes are added by the Appearance manager.
+pub fn shipped() -> Vec<Theme> {
+    let v = Vec.new<Theme>()
+    v.push(Theme {
+        slug: "classic".clone(),
+        name: "BloodPress Classic".clone(),
+        version: "0.1.0".clone(),
+        description: "Magazine layout with serif titles, sidebar widgets, and comments.".clone(),
+    })
+    v.push(Theme {
+        slug: "starter".clone(),
+        name: "BloodPress Starter".clone(),
+        version: "0.1.0".clone(),
+        description: "A minimal, readable starting point for custom BloodPress themes.".clone(),
+    })
+    v
+}
+
+test "slug validation accepts shipped slugs and rejects traversal" {
+    assert is_valid_slug("classic")
+    assert is_valid_slug("starter")
+    assert is_valid_slug("my-theme_1")
+    assert !is_valid_slug("../classic")
+    assert !is_valid_slug("a/b")
+    assert !is_valid_slug("Classic")
+    assert !is_valid_slug("")
+}
+
+test "template names are allowlisted and map to safe files" {
+    assert is_allowed_template("single")
+    assert is_allowed_template("header")
+    assert !is_allowed_template("bloodpress-theme.json")
+    assert !is_allowed_template("../secret")
+    assert template_path("classic", "single") == "bp-content/themes/classic/single.html"
+    assert template_path("classic", "header") == "bp-content/themes/classic/partials/header.html"
+}
+
+test "hierarchy candidate order follows the template hierarchy" {
+    let front = candidates("front")
+    assert front.len() == 3
+    assert front[0] == "front-page"
+    assert front[1] == "home"
+    assert front[2] == "index"
+    let single = candidates("single")
+    assert single[0] == "single" && single[1] == "singular" && single[2] == "index"
+    let page = candidates("page")
+    assert page[0] == "page" && page[2] == "index"
+    let category = candidates("category")
+    assert category[0] == "category" && category[1] == "archive"
+    assert candidates("tag")[0] == "tag"
+    assert candidates("author")[0] == "author"
+    assert candidates("search")[0] == "search"
+    let nf = candidates("404")
+    assert nf[0] == "404" && nf[1] == "index"
+    let home = candidates("home")
+    assert home[0] == "home" && home[1] == "index"
+}
+
+test "manifest parsing tolerates missing fields" {
+    let t = parse_manifest("{\"slug\":\"starter\",\"name\":\"Starter\",\"version\":\"1.2.3\"}", "classic")
+    assert t.slug == "starter"
+    assert t.name == "Starter"
+    assert t.version == "1.2.3"
+    let fallback = parse_manifest("{}", "classic")
+    assert fallback.slug == "classic"
+    assert fallback.name == "classic"
+}
+
+test "classic templates are present and readable on disk" {
+    provide { std.sys.SystemFs } {
+        let index = read_template("classic", "index")
+        match index {
+            .Some(src) => assert src.contains("{{#each posts}}"),
+            .None => assert false,
+        }
+        let header = read_template("classic", "header")
+        match header {
+            .Some(src) => assert src.contains("<head>"),
+            .None => assert false,
+        }
+        let manifest = read_manifest("classic")
+        match manifest {
+            .Some(t) => assert t.slug == "classic",
+            .None => assert false,
+        }
+    }
+}

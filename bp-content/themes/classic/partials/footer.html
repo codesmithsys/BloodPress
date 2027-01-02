@@ -1,0 +1,35 @@
+</main>
+</div>
+<aside id="secondary" class="widget-area" aria-label="Sidebar">
+  <section class="widget widget_search">
+    <h2 class="widget-title">Search</h2>
+    <form role="search" method="get" action="/" class="widget-search">
+      <input type="search" name="s" placeholder="Search &hellip;" aria-label="Search">
+      <button type="submit">Search</button>
+    </form>
+  </section>
+  <section class="widget widget_categories">
+    <h2 class="widget-title">Categories</h2>
+    <ul>
+      {{#each categories}}<li><a href="{{term.url}}">{{term.name}}</a> ({{term.count}})</li>{{/each}}
+    </ul>
+  </section>
+  <section class="widget widget_meta">
+    <h2 class="widget-title">Meta</h2>
+    <ul>
+      <li><a href="/bp-login.php">Log in</a></li>
+      <li><a href="/bp-admin/">Site Admin</a></li>
+      <li><a href="/bp-json/">JSON API</a></li>
+      <li><a href="https://bloodpress.org/">BloodPress.org</a></li>
+    </ul>
+  </section>
+</aside>
+</div>
+<footer id="colophon" class="site-footer">
+  <div class="site-info">
+    <a href="https://bloodpress.org/">Proudly powered by BloodPress</a>
+  </div>
+</footer>
+</div>
+</body>
+</html>

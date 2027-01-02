@@ -1,0 +1,10 @@
+{{> header}}
+{{#each posts}}
+<article id="post-{{post.id}}" class="entry">
+  <h2 class="entry-title"><a href="{{post.url}}" rel="bookmark">{{post.title}}</a></h2>
+  <div class="entry-meta">{{post.date}} &middot; {{post.author}} &middot; {{post.comment_count}} comments</div>
+  <div class="entry-content">{{{post.content}}}</div>
+  <footer class="entry-footer">{{post.categories}}</footer>
+</article>
+{{/each}}
+{{> footer}}

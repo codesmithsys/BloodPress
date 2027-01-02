@@ -1,0 +1,20 @@
+{{> header}}
+{{#each posts}}
+<article id="post-{{post.id}}" class="post type-post status-publish format-standard hentry">
+  <header class="entry-header">
+    <h2 class="entry-title"><a href="{{post.url}}" rel="bookmark">{{post.title}}</a></h2>
+    <div class="entry-meta">
+      Posted on <time class="entry-date published">{{post.date}}</time> by
+      <a href="{{post.author_url}}">{{post.author}}</a>
+      <span class="comments-link"><a href="{{post.url}}#comments">{{post.comment_count}} Comments</a></span>
+    </div>
+  </header>
+  <div class="entry-content">
+    {{{post.content}}}
+  </div>
+  <footer class="entry-footer">
+    <span class="cat-links">{{post.categories}}</span>
+  </footer>
+</article>
+{{/each}}
+{{> footer}}
