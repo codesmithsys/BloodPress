@@ -62,8 +62,13 @@ pub fn dashboard(user: bloodpress.users.User, notice: str) -> http.Response need
 }
 
 /// Posts or Pages list (`/bp-admin/edit.php`).
-pub fn posts_list(user: bloodpress.users.User, post_type: str, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
-    let all = bloodpress.posts.list_all(post_type)?
+pub fn posts_list(user: bloodpress.users.User, post_type: str, status_filter: str, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    let filter = if status_filter.len() == 0 { "all" } else { status_filter }
+    let all = if filter == "all" {
+        bloodpress.posts.list_all(post_type)?
+    } else {
+        bloodpress.posts.list_by_status(post_type, filter)?
+    }
     let heading = if post_type == "page" { "Pages" } else { "Posts" }
     let new_href = if post_type == "page" { "/bp-admin/post-new.php?post_type=page" } else { "/bp-admin/post-new.php" }
     let rows = ""
@@ -74,10 +79,18 @@ pub fn posts_list(user: bloodpress.users.User, post_type: str, notice: str) -> h
         }
         let edit_href = "/bp-admin/post.php?post=${p.id}&amp;action=edit"
         let status = if p.post_status == "publish" { "" } else { " &mdash; ${bloodpress.bp.esc(p.post_status)}" }
+        let trash_href = "/bp-admin/post.php?post=${p.id}&amp;action=trash"
         let del_href = "/bp-admin/post.php?post=${p.id}&amp;action=delete"
-        rows.push("<tr><th scope=\"row\" class=\"row-title\"><a href=\"${edit_href}\">${bloodpress.bp.esc(p.post_title)}</a>${status}<div class=\"row-actions\"><span class=\"edit\"><a href=\"${edit_href}\">Edit</a></span> | <span class=\"trash\"><a href=\"${del_href}\">Delete</a></span></div></th><td>${bloodpress.bp.esc(author)}</td><td>${p.comment_count}</td><td>${bloodpress.bp.format_date(p.post_date)}</td></tr>")
+        let restore_href = "/bp-admin/post.php?post=${p.id}&amp;action=restore"
+        let row_actions = if p.post_status == "trash" {
+            "<div class=\"row-actions\"><span class=\"edit\"><a href=\"${restore_href}\">Restore</a></span> | <span class=\"trash\"><a href=\"${del_href}\">Delete Permanently</a></span></div>"
+        } else {
+            "<div class=\"row-actions\"><span class=\"edit\"><a href=\"${edit_href}\">Edit</a></span> | <span class=\"trash\"><a href=\"${trash_href}\">Trash</a></span></div>"
+        }
+        rows.push("<tr><th scope=\"row\" class=\"row-title\"><a href=\"${edit_href}\">${bloodpress.bp.esc(p.post_title)}</a>${status}${row_actions}</th><td>${bloodpress.bp.esc(author)}</td><td>${p.comment_count}</td><td>${bloodpress.bp.format_date(p.post_date)}</td></tr>")
     }
-    let content = "<a class=\"page-title-action\" href=\"${new_href}\">Add New</a><div class=\"tablenav\"><span>${all.len()} ${heading}</span><span><a class=\"current\" href=\"#\">All</a><a href=\"#\">Published</a><a href=\"#\">Drafts</a></span></div><table class=\"bp-list-table widefat fixed striped posts\"><thead><tr><th>Title</th><th>Author</th><th>Comments</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>"
+    let tabs = "<a class=\"${if filter == "all" { "current" } else { "" }}\" href=\"/bp-admin/edit.php?post_type=${post_type}\">All</a><a class=\"${if filter == "publish" { "current" } else { "" }}\" href=\"/bp-admin/edit.php?post_type=${post_type}&amp;status=publish\">Published</a><a class=\"${if filter == "draft" { "current" } else { "" }}\" href=\"/bp-admin/edit.php?post_type=${post_type}&amp;status=draft\">Drafts</a><a class=\"${if filter == "pending" { "current" } else { "" }}\" href=\"/bp-admin/edit.php?post_type=${post_type}&amp;status=pending\">Pending</a><a class=\"${if filter == "private" { "current" } else { "" }}\" href=\"/bp-admin/edit.php?post_type=${post_type}&amp;status=private\">Private</a><a class=\"${if filter == "trash" { "current" } else { "" }}\" href=\"/bp-admin/edit.php?post_type=${post_type}&amp;status=trash\">Trash</a>"
+    let content = "<a class=\"page-title-action\" href=\"${new_href}\">Add New</a><div class=\"tablenav\"><span>${all.len()} ${heading}</span><span>${tabs}</span></div><table class=\"bp-list-table widefat fixed striped posts\"><thead><tr><th>Title</th><th>Author</th><th>Comments</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>"
     let title = heading
     let page = shell(title, user, "edit.php", notice, move content)?
     bloodpress.bp.html(200u16, move page)
@@ -251,7 +264,7 @@ pub fn save_post(user: bloodpress.users.User, pairs: Vec<(str, str)>) -> http.Re
         let _ = bloodpress.posts.create(user.id, title, content, pt)?
     }
     let notice = if st == "trash" { "Post moved to the Trash." } else { "Post saved." }
-    bloodpress.admin.posts_list(user, pt, notice)?
+    bloodpress.admin.posts_list(user, pt, "", notice)?
 }
 
 /// Comment moderation actions: approve / hold / delete.

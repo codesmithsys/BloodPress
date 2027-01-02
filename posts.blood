@@ -76,6 +76,14 @@ pub fn list_all(post_type: str) -> Vec<Post> needs { sql.Db } fails { sql.Error 
     )?
 }
 
+/// All posts of one type with a given status, newest first (for bp-admin status filters).
+pub fn list_by_status(post_type: str, status: str) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
+    sql.query_as<Post>(
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE post_type = ? AND post_status = ? ORDER BY post_date DESC, id DESC",
+        [sql.text(post_type), sql.text(status)],
+    )?
+}
+
 /// Published posts matching a search term in title or content.
 pub fn search(q: str) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
     let like = "%${q}%"
@@ -134,6 +142,11 @@ pub fn delete(id: i64) needs { sql.Db } fails { sql.Error } {
 /// Move a post to the trash.
 pub fn trash(id: i64) needs { sql.Db } fails { sql.Error } {
     set_status(id, "trash")?
+}
+
+/// Restore a trashed post to draft.
+pub fn restore(id: i64) needs { sql.Db } fails { sql.Error } {
+    set_status(id, "draft")?
 }
 
 /// URL-safe slug: lowercase ASCII, spaces to dashes, quotes dropped.

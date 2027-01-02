@@ -391,8 +391,9 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
             .Some(u) => {
                 let qp = bloodpress.bp.query_pairs(req)
                 let post_type = bloodpress.bp.field(qp, "post_type")
+                let status = bloodpress.bp.field(qp, "status")
                 let pt = if post_type == "page" { "page" } else { "post" }
-                try { bloodpress.admin.posts_list(u, pt, "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                try { bloodpress.admin.posts_list(u, pt, status, "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
             }
             .None => bloodpress.bp.redirect("/bp-login.php?redirect_to=/bp-admin/edit.php")
         }
@@ -418,7 +419,13 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
                 let id = try { std.text.parse_i64(bloodpress.bp.field(qp, "post"))? } catch { _ => 0i64 }
                 if action == "delete" && id > 0 {
                     let _ = try { bloodpress.posts.delete(id)? } catch { _ => () }
-                    try { bloodpress.admin.posts_list(u, "post", "Post deleted.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                    try { bloodpress.admin.posts_list(u, "post", "", "Post deleted permanently.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                } else if action == "trash" && id > 0 {
+                    let _ = try { bloodpress.posts.trash(id)? } catch { _ => () }
+                    try { bloodpress.admin.posts_list(u, "post", "", "Post moved to the Trash.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                } else if action == "restore" && id > 0 {
+                    let _ = try { bloodpress.posts.restore(id)? } catch { _ => () }
+                    try { bloodpress.admin.posts_list(u, "post", "trash", "Post restored.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
                 } else {
                     let post = try { bloodpress.posts.get(id)? } catch { _ => Option<bloodpress.posts.Post>.None }
                     let post_type = match post {
