@@ -426,6 +426,12 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
                 } else if action == "restore" && id > 0 {
                     let _ = try { bloodpress.posts.restore(id)? } catch { _ => () }
                     try { bloodpress.admin.posts_list(u, "post", "trash", "Post restored.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                } else if action == "restore_revision" && id > 0 {
+                    let rev_id = try { std.text.parse_i64(bloodpress.bp.field(qp, "revision"))? } catch { _ => 0i64 }
+                    if rev_id > 0 {
+                        let _ = try { bloodpress.posts.restore_revision(rev_id)? } catch { _ => () }
+                    }
+                    try { bloodpress.admin.post_editor(u, bloodpress.posts.get(id)?, "post", "Revision restored.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
                 } else {
                     let post = try { bloodpress.posts.get(id)? } catch { _ => Option<bloodpress.posts.Post>.None }
                     let post_type = match post {

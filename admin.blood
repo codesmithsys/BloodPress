@@ -112,7 +112,16 @@ pub fn post_editor(user: bloodpress.users.User, post: Option<bloodpress.posts.Po
     }
     let pub_label = if pid > 0 { "Update" } else { "Publish" }
     let cat_box = if is_page { "" } else { "<div class=\"postbox\"><h2>Categories</h2><div class=\"inside\"><ul class=\"cat-checklist\">${cat_inputs}</ul></div></div>" }
-    let content = "<form method=\"post\" action=\"${action}\"><input type=\"hidden\" name=\"post_ID\" value=\"${pid}\"><input type=\"hidden\" name=\"post_type\" value=\"${post_type}\"><div class=\"editor-wrap\"><div class=\"editor-tabs\"><span class=\"active\">Visual</span><span>Text</span></div><input type=\"text\" id=\"title\" name=\"post_title\" value=\"${bloodpress.bp.esc_attr(title_val)}\" placeholder=\"Add title\"><textarea id=\"content\" name=\"post_content\" placeholder=\"Start writing here&#8230;\">${bloodpress.bp.esc(content_val)}</textarea></div><div class=\"submitbox\"><div class=\"misc-pub-section\"><label for=\"post_status\">Status: </label><select id=\"post_status\" name=\"post_status\"><option value=\"publish\" ${if status_val == "publish" { "selected" } else { "" }}>Published</option><option value=\"draft\" ${if status_val == "draft" { "selected" } else { "" }}>Draft</option><option value=\"private\" ${if status_val == "private" { "selected" } else { "" }}>Private</option><option value=\"trash\" ${if status_val == "trash" { "selected" } else { "" }}>Trash</option></select></div><div><input type=\"submit\" name=\"save\" class=\"button button-primary button-large\" value=\"${pub_label}\"></div></div>${cat_box}</form>"
+    let rev_box = if pid > 0 {
+        let revs = bloodpress.posts.list_revisions(pid)?
+        let rev_rows = ""
+        for r in revs {
+            rev_rows.push("<li><a href=\"/bp-admin/post.php?post=${pid}&amp;action=restore_revision&amp;revision=${r.id}\">${bloodpress.bp.esc(r.post_title)} &mdash; ${bloodpress.bp.format_date(r.post_date)}</a></li>")
+        }
+        if rev_rows.len() == 0 { rev_rows = "<li>No revisions yet.</li>" }
+        "<div class=\"postbox\"><h2>Revisions</h2><div class=\"inside\"><ul>${rev_rows}</ul></div></div>"
+    } else { "" }
+    let content = "<form method=\"post\" action=\"${action}\"><input type=\"hidden\" name=\"post_ID\" value=\"${pid}\"><input type=\"hidden\" name=\"post_type\" value=\"${post_type}\"><div class=\"editor-wrap\"><div class=\"editor-tabs\"><span class=\"active\">Visual</span><span>Text</span></div><input type=\"text\" id=\"title\" name=\"post_title\" value=\"${bloodpress.bp.esc_attr(title_val)}\" placeholder=\"Add title\"><textarea id=\"content\" name=\"post_content\" placeholder=\"Start writing here&#8230;\">${bloodpress.bp.esc(content_val)}</textarea></div><div class=\"submitbox\"><div class=\"misc-pub-section\"><label for=\"post_status\">Status: </label><select id=\"post_status\" name=\"post_status\"><option value=\"publish\" ${if status_val == "publish" { "selected" } else { "" }}>Published</option><option value=\"draft\" ${if status_val == "draft" { "selected" } else { "" }}>Draft</option><option value=\"private\" ${if status_val == "private" { "selected" } else { "" }}>Private</option><option value=\"trash\" ${if status_val == "trash" { "selected" } else { "" }}>Trash</option></select></div><div><input type=\"submit\" name=\"save\" class=\"button button-primary button-large\" value=\"${pub_label}\"></div></div>${cat_box}</form>${rev_box}"
     let page = shell(heading, user, "edit.php", notice, move content)?
     bloodpress.bp.html(200u16, move page)
 }
@@ -259,6 +268,14 @@ pub fn save_post(user: bloodpress.users.User, pairs: Vec<(str, str)>) -> http.Re
     let st = if status.len() == 0 { "publish" } else { status }
     let id = try { std.text.parse_i64(pid)? } catch { _ => 0i64 }
     if id > 0 {
+        // Snapshot the current version as a revision before overwriting.
+        let current = bloodpress.posts.get(id)?
+        match current {
+            .Some(p) => {
+                let _ = bloodpress.posts.create_revision(id, user.id, p.post_title, p.post_content)?
+            }
+            .None => {}
+        }
         bloodpress.posts.update(id, title, content, st, pt)?
     } else {
         let _ = bloodpress.posts.create(user.id, title, content, pt)?

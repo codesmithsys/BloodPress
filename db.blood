@@ -39,7 +39,8 @@ pub fn migrate() needs { sql.Db } fails { sql.Error } {
             post_name TEXT NOT NULL DEFAULT '',
             post_date TEXT NOT NULL,
             post_modified TEXT NOT NULL,
-            comment_count INTEGER NOT NULL DEFAULT 0
+            comment_count INTEGER NOT NULL DEFAULT 0,
+            post_parent INTEGER NOT NULL DEFAULT 0
         );
 
         CREATE TABLE IF NOT EXISTS bp_postmeta (
@@ -110,6 +111,13 @@ pub fn migrate() needs { sql.Db } fails { sql.Error } {
         CREATE INDEX IF NOT EXISTS idx_bp_nonces_expiry ON bp_nonces(expires_at);
     """)?
     migrate_legacy_data()?
+    migrate_add_columns()?
+}
+
+fn migrate_add_columns() needs { sql.Db } fails { sql.Error } {
+    // Best-effort: add post_parent to databases created before this column existed.
+    // Fresh databases already have it via CREATE TABLE; ALTER then fails and is ignored.
+    let _ = try { sql.exec("ALTER TABLE bp_posts ADD COLUMN post_parent INTEGER NOT NULL DEFAULT 0", [])? } catch { _ => 0i64 }
 }
 
 /// Rename every legacy `wp_` table to its `bp_` equivalent, but only when the

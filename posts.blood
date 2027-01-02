@@ -12,12 +12,13 @@ pub struct Post {
     pub post_name: str
     pub post_date: str
     pub comment_count: i64
+    pub post_parent: i64
 }
 
 /// List published posts of one type, newest first.
 pub fn list(post_type: str) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
     sql.query_as<Post>(
-        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE post_type = ? AND post_status = 'publish' ORDER BY post_date DESC",
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE post_type = ? AND post_status = 'publish' ORDER BY post_date DESC",
         [sql.text(post_type)],
     )?
 }
@@ -26,7 +27,7 @@ pub fn list(post_type: str) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
 pub fn list_page(post_type: str, page: i64, per_page: i64) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
     let offset = (page - 1) * per_page
     sql.query_as<Post>(
-        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE post_type = ? AND post_status = 'publish' ORDER BY post_date DESC LIMIT ? OFFSET ?",
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE post_type = ? AND post_status = 'publish' ORDER BY post_date DESC LIMIT ? OFFSET ?",
         [sql.text(post_type), sql.int(per_page), sql.int(offset)],
     )?
 }
@@ -39,7 +40,7 @@ pub fn count_published(post_type: str) -> i64 needs { sql.Db } fails { sql.Error
 /// Fetch one post by id, regardless of status.
 pub fn get(id: i64) -> Option<Post> needs { sql.Db } fails { sql.Error } {
     sql.query_opt<Post>(
-        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE id = ?",
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE id = ?",
         [sql.int(id)],
     )?
 }
@@ -52,7 +53,7 @@ pub fn get_published(id: i64) -> Option<Post> needs { sql.Db } fails { sql.Error
 /// Fetch one published item of a given post type by id.
 pub fn get_published_of_type(id: i64, post_type: str) -> Option<Post> needs { sql.Db } fails { sql.Error } {
     sql.query_opt<Post>(
-        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE id = ? AND post_status = 'publish' AND post_type = ?",
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE id = ? AND post_status = 'publish' AND post_type = ?",
         [sql.int(id), sql.text(post_type)],
     )?
 }
@@ -71,7 +72,7 @@ pub fn create(author_id: i64, title: str, content: str, post_type: str) -> i64 n
 /// All posts of one type, any status, newest first (for bp-admin).
 pub fn list_all(post_type: str) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
     sql.query_as<Post>(
-        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE post_type = ? ORDER BY post_date DESC, id DESC",
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE post_type = ? ORDER BY post_date DESC, id DESC",
         [sql.text(post_type)],
     )?
 }
@@ -79,7 +80,7 @@ pub fn list_all(post_type: str) -> Vec<Post> needs { sql.Db } fails { sql.Error 
 /// All posts of one type with a given status, newest first (for bp-admin status filters).
 pub fn list_by_status(post_type: str, status: str) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
     sql.query_as<Post>(
-        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE post_type = ? AND post_status = ? ORDER BY post_date DESC, id DESC",
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE post_type = ? AND post_status = ? ORDER BY post_date DESC, id DESC",
         [sql.text(post_type), sql.text(status)],
     )?
 }
@@ -88,7 +89,7 @@ pub fn list_by_status(post_type: str, status: str) -> Vec<Post> needs { sql.Db }
 pub fn search(q: str) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
     let like = "%${q}%"
     sql.query_as<Post>(
-        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE post_status = 'publish' AND post_type = 'post' AND (post_title LIKE ? OR post_content LIKE ?) ORDER BY post_date DESC",
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE post_status = 'publish' AND post_type = 'post' AND (post_title LIKE ? OR post_content LIKE ?) ORDER BY post_date DESC",
         [sql.text(like), sql.text(like)],
     )?
 }
@@ -96,7 +97,7 @@ pub fn search(q: str) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
 /// Published posts in a category or tag term_taxonomy_id.
 pub fn by_term(tt_id: i64) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
     sql.query_as<Post>(
-        "SELECT p.id, p.post_author, p.post_title, p.post_content, p.post_status, p.post_type, p.post_name, p.post_date, p.comment_count FROM bp_posts p JOIN bp_term_relationships tr ON tr.object_id = p.id WHERE tr.term_taxonomy_id = ? AND p.post_status = 'publish' AND p.post_type = 'post' ORDER BY p.post_date DESC",
+        "SELECT p.id, p.post_author, p.post_title, p.post_content, p.post_status, p.post_type, p.post_name, p.post_date, p.comment_count, p.post_parent FROM bp_posts p JOIN bp_term_relationships tr ON tr.object_id = p.id WHERE tr.term_taxonomy_id = ? AND p.post_status = 'publish' AND p.post_type = 'post' ORDER BY p.post_date DESC",
         [sql.int(tt_id)],
     )?
 }
@@ -104,7 +105,7 @@ pub fn by_term(tt_id: i64) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
 /// Published posts by author.
 pub fn by_author(author_id: i64) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
     sql.query_as<Post>(
-        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE post_author = ? AND post_status = 'publish' AND post_type = 'post' ORDER BY post_date DESC",
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE post_author = ? AND post_status = 'publish' AND post_type = 'post' ORDER BY post_date DESC",
         [sql.int(author_id)],
     )?
 }
@@ -112,7 +113,7 @@ pub fn by_author(author_id: i64) -> Vec<Post> needs { sql.Db } fails { sql.Error
 /// Published post or page by slug.
 pub fn by_slug(slug: str, post_type: str) -> Option<Post> needs { sql.Db } fails { sql.Error } {
     sql.query_opt<Post>(
-        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count FROM bp_posts WHERE post_name = ? AND post_type = ? AND post_status = 'publish'",
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE post_name = ? AND post_type = ? AND post_status = 'publish'",
         [sql.text(slug), sql.text(post_type)],
     )?
 }
@@ -142,6 +143,41 @@ pub fn delete(id: i64) needs { sql.Db } fails { sql.Error } {
 /// Move a post to the trash.
 pub fn trash(id: i64) needs { sql.Db } fails { sql.Error } {
     set_status(id, "trash")?
+}
+
+/// Create a revision (snapshot) of a post; returns the new revision id.
+pub fn create_revision(parent_id: i64, author_id: i64, title: str, content: str) -> i64 needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    let now = std.time.format_rfc3339(std.time.Timestamp { ns: std.time.wall_ns() })
+    let slug = slugify(title)
+    let _ = sql.exec(
+        "INSERT INTO bp_posts(post_author, post_title, post_content, post_status, post_type, post_name, post_date, post_modified, comment_count, post_parent) VALUES(?, ?, ?, 'inherit', 'revision', ?, ?, ?, 0, ?)",
+        [sql.int(author_id), sql.text(title), sql.text(content), sql.text(slug), sql.text(now), sql.text(now), sql.int(parent_id)],
+    )?
+    sql.scalar_opt<i64>("SELECT last_insert_rowid()", [])?.unwrap_or(0)
+}
+
+/// List revisions of a post, newest first.
+pub fn list_revisions(parent_id: i64) -> Vec<Post> needs { sql.Db } fails { sql.Error } {
+    sql.query_as<Post>(
+        "SELECT id, post_author, post_title, post_content, post_status, post_type, post_name, post_date, comment_count, post_parent FROM bp_posts WHERE post_type = 'revision' AND post_parent = ? ORDER BY post_date DESC, id DESC",
+        [sql.int(parent_id)],
+    )?
+}
+
+/// Restore a revision's content back to its parent post.
+pub fn restore_revision(revision_id: i64) needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    let rev = get(revision_id)?
+    match rev {
+        .Some(r) => {
+            if r.post_parent > 0 {
+                let _ = sql.exec(
+                    "UPDATE bp_posts SET post_title = ?, post_content = ?, post_modified = ? WHERE id = ?",
+                    [sql.text(r.post_title), sql.text(r.post_content), sql.text(std.time.format_rfc3339(std.time.Timestamp { ns: std.time.wall_ns() })), sql.int(r.post_parent)],
+                )?
+            }
+        }
+        .None => {}
+    }
 }
 
 /// Restore a trashed post to draft.
@@ -178,6 +214,7 @@ test "posts round-trip" {
             post_name: ""
             post_date: ""
             comment_count: 0
+            post_parent: 0
         }).post_title == "Hello World"
         assert list("post")?.len() == 1
         trash(id)?
