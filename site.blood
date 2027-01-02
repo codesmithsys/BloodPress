@@ -116,6 +116,9 @@ pub service Site {
     @http.get(path: "/media/{id}")
     fn serve_media(id: i64) -> http.Response
 
+    @http.get(path: "/bp-content/themes/{slug}/style.css")
+    fn theme_stylesheet(slug: str) -> http.Response
+
     @http.get(path: "/bp-admin/themes.php")
     @http.request(req)
     fn admin_themes(req: http.Request) -> http.Response
@@ -240,33 +243,63 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
             let tt = try { sql.scalar_opt<i64>("SELECT term_taxonomy_id FROM bp_term_taxonomy WHERE term_id = ?", [sql.int(id)])?.unwrap_or(0i64) } catch { _ => 0i64 }
             let posts = if tt > 0 { try { bloodpress.posts.by_term(tt)? } catch { _ => Vec.new<bloodpress.posts.Post>() } } else { Vec.new<bloodpress.posts.Post>() }
             let term_name = try { match bloodpress.terms.get(id)? { .Some(t) => t.name, .None => "Category" } } catch { _ => "Category" }
-            let header = bloodpress.theme.page_header("Category: ${bloodpress.bp.esc(term_name)}")
-            let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
-            try { bloodpress.theme.layout("Category: ${term_name}", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            try {
+                bloodpress.theme_render.list_page("category", "Category: ${term_name}", posts, "Category: ${term_name}")?
+            } catch {
+                _ => {
+                    let header = bloodpress.theme.page_header("Category: ${bloodpress.bp.esc(term_name)}")
+                    let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
+                    try { bloodpress.theme.layout("Category: ${term_name}", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+            }
         } else if tag.len() > 0 {
             let id = try { std.text.parse_i64(tag)? } catch { _ => 0i64 }
             let tt = try { sql.scalar_opt<i64>("SELECT term_taxonomy_id FROM bp_term_taxonomy WHERE term_id = ?", [sql.int(id)])?.unwrap_or(0i64) } catch { _ => 0i64 }
             let posts = if tt > 0 { try { bloodpress.posts.by_term(tt)? } catch { _ => Vec.new<bloodpress.posts.Post>() } } else { Vec.new<bloodpress.posts.Post>() }
             let term_name = try { match bloodpress.terms.get(id)? { .Some(t) => t.name, .None => "Tag" } } catch { _ => "Tag" }
-            let header = bloodpress.theme.page_header("Tag: ${bloodpress.bp.esc(term_name)}")
-            let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
-            try { bloodpress.theme.layout("Tag: ${term_name}", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            try {
+                bloodpress.theme_render.list_page("tag", "Tag: ${term_name}", posts, "Tag: ${term_name}")?
+            } catch {
+                _ => {
+                    let header = bloodpress.theme.page_header("Tag: ${bloodpress.bp.esc(term_name)}")
+                    let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
+                    try { bloodpress.theme.layout("Tag: ${term_name}", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+            }
         } else if s.len() > 0 {
             let posts = try { bloodpress.posts.search(s)? } catch { _ => Vec.new<bloodpress.posts.Post>() }
-            let header = bloodpress.theme.page_header("Search Results for: ${bloodpress.bp.esc(s)}")
-            let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
-            try { bloodpress.theme.layout("Search: ${s}", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            try {
+                bloodpress.theme_render.list_page("search", "Search Results for: ${s}", posts, "Search Results for: ${s}")?
+            } catch {
+                _ => {
+                    let header = bloodpress.theme.page_header("Search Results for: ${bloodpress.bp.esc(s)}")
+                    let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
+                    try { bloodpress.theme.layout("Search: ${s}", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+            }
         } else if author.len() > 0 {
             let id = try { std.text.parse_i64(author)? } catch { _ => 0i64 }
             let posts = try { bloodpress.posts.by_author(id)? } catch { _ => Vec.new<bloodpress.posts.Post>() }
             let name = try { match bloodpress.users.get(id)? { .Some(u) => u.display_name, .None => "Author" } } catch { _ => "Author" }
-            let header = bloodpress.theme.page_header("Author: ${bloodpress.bp.esc(name)}")
-            let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
-            try { bloodpress.theme.layout("Author: ${name}", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            try {
+                bloodpress.theme_render.list_page("author", "Author: ${name}", posts, "Author: ${name}")?
+            } catch {
+                _ => {
+                    let header = bloodpress.theme.page_header("Author: ${bloodpress.bp.esc(name)}")
+                    let main = try { bloodpress.theme.loop_posts(posts, move header)? } catch { _ => "<p>No posts.</p>" }
+                    try { bloodpress.theme.layout("Author: ${name}", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+            }
         } else {
             let posts = try { bloodpress.posts.list("post")? } catch { _ => Vec.new<bloodpress.posts.Post>() }
-            let main = try { bloodpress.theme.loop_posts(posts, "")? } catch { _ => "<p>No posts yet.</p>" }
-            try { bloodpress.theme.layout("", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            try {
+                bloodpress.theme_render.list_page("home", "", posts, "")?
+            } catch {
+                _ => {
+                    let main = try { bloodpress.theme.loop_posts(posts, "")? } catch { _ => "<p>No posts yet.</p>" }
+                    try { bloodpress.theme.layout("", move main, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+            }
         }
     }
 
@@ -522,6 +555,21 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
                     status: 200u16
                     content_type: att.mime_type
                     headers: "X-Content-Type-Options: nosniff\r\n"
+                    body: http.Body.Bytes(bytes)
+                }
+            }
+            .None => bloodpress.bp.html(404u16, "Not found")
+        }
+    }
+
+    fn theme_stylesheet(slug: str) -> http.Response {
+        match bloodpress.themes.read_stylesheet(slug) {
+            .Some(css) => {
+                let bytes = std.bytes.of_str(css)
+                http.Response {
+                    status: 200u16
+                    content_type: "text/css; charset=utf-8"
+                    headers: "Cache-Control: public, max-age=300\r\nX-Content-Type-Options: nosniff\r\n"
                     body: http.Body.Bytes(bytes)
                 }
             }
