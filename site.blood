@@ -12,6 +12,10 @@ pub service Site {
     @http.request(req)
     fn post(id: i64, req: http.Request) -> http.Response
 
+    @http.get(path: "/{slug}")
+    @http.request(req)
+    fn permalink(slug: str, req: http.Request) -> http.Response
+
     // Install
     @http.get(path: "/bp-admin/install.php")
     fn install() -> http.Response
@@ -348,6 +352,51 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
                 }
             }
             .None => try { bloodpress.theme_render.not_found_page()? } catch { _ => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.bp.html(404u16, "Not found") } }
+        }
+    }
+
+    fn permalink(slug: str, req: http.Request) -> http.Response {
+        if !is_installed_safe() {
+            return bloodpress.bp.redirect("/bp-admin/install.php")
+        }
+        let structure = try { bloodpress.bp.option("permalink_structure", "")? } catch { _ => "" }
+        if structure.len() == 0 {
+            return try { bloodpress.theme_render.not_found_page()? } catch { _ => bloodpress.bp.html(404u16, "Not found") }
+        }
+        match try { bloodpress.posts.by_slug(slug, "post")? } catch { _ => Option<bloodpress.posts.Post>.None } {
+            .Some(p) => {
+                try {
+                    bloodpress.theme_render.single_page("single", p.post_title, p)?
+                } catch {
+                    _ => try { bloodpress.theme_render.not_found_page()? } catch { _ => bloodpress.bp.html(404u16, "Not found") }
+                }
+            }
+            .None => {
+                match try { bloodpress.posts.by_slug(slug, "page")? } catch { _ => Option<bloodpress.posts.Post>.None } {
+                    .Some(p) => {
+                        try {
+                            bloodpress.theme_render.single_page("page", p.post_title, p)?
+                        } catch {
+                            _ => try { bloodpress.theme_render.not_found_page()? } catch { _ => bloodpress.bp.html(404u16, "Not found") }
+                        }
+                    }
+                    .None => {
+                        match try { bloodpress.terms.by_slug(slug)? } catch { _ => Option<bloodpress.terms.Term>.None } {
+                            .Some(t) => {
+                                let tt = try { sql.scalar_opt<i64>("SELECT term_taxonomy_id FROM bp_term_taxonomy WHERE term_id = ?", [sql.int(t.id)])?.unwrap_or(0i64) } catch { _ => 0i64 }
+                                let posts = if tt > 0 { try { bloodpress.posts.by_term(tt)? } catch { _ => Vec.new<bloodpress.posts.Post>() } } else { Vec.new<bloodpress.posts.Post>() }
+                                let heading = "${t.taxonomy}: ${t.name}"
+                                try {
+                                    bloodpress.theme_render.list_page("category", heading, posts, heading)?
+                                } catch {
+                                    _ => try { bloodpress.theme_render.not_found_page()? } catch { _ => bloodpress.bp.html(404u16, "Not found") }
+                                }
+                            }
+                            .None => try { bloodpress.theme_render.not_found_page()? } catch { _ => bloodpress.bp.html(404u16, "Not found") }
+                        }
+                    }
+                }
+            }
         }
     }
 

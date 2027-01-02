@@ -55,6 +55,14 @@ pub fn assign(post_id: i64, term_id: i64) needs { sql.Db } fails { sql.Error } {
     }
 }
 
+/// Fetch one term by slug (any taxonomy).
+pub fn by_slug(slug: str) -> Option<Term> needs { sql.Db } fails { sql.Error } {
+    sql.query_opt<Term>(
+        "SELECT t.id, t.name, t.slug, tt.taxonomy, tt.count FROM bp_terms t JOIN bp_term_taxonomy tt ON tt.term_id = t.id WHERE t.slug = ?",
+        [sql.text(slug)],
+    )?
+}
+
 /// Terms assigned to one post in a taxonomy.
 pub fn for_post(post_id: i64, taxonomy: str) -> Vec<Term> needs { sql.Db } fails { sql.Error } {
     sql.query_as<Term>(

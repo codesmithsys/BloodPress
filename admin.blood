@@ -178,7 +178,10 @@ pub fn settings(user: bloodpress.users.User, notice: str) -> http.Response needs
     let admin_email = bloodpress.bp.option("admin_email", "")?
     let date_format = bloodpress.bp.option("date_format", "F j, Y")?
     let time_format = bloodpress.bp.option("time_format", "g:i a")?
-    let content = "<form method=\"post\" action=\"/bp-admin/options-general.php\"><table class=\"form-table\"><tbody><tr><th>Site Title</th><td><input type=\"text\" name=\"blogname\" value=\"${bloodpress.bp.esc_attr(blogname)}\"></td></tr><tr><th>Tagline</th><td><input type=\"text\" name=\"blogdescription\" value=\"${bloodpress.bp.esc_attr(blogdescription)}\"></td></tr><tr><th>BloodPress Address (URL)</th><td><input type=\"text\" name=\"siteurl\" value=\"${bloodpress.bp.esc_attr(siteurl)}\"></td></tr><tr><th>Site Address (URL)</th><td><input type=\"text\" name=\"home\" value=\"${bloodpress.bp.esc_attr(siteurl)}\"></td></tr><tr><th>E-mail Address</th><td><input type=\"email\" name=\"admin_email\" value=\"${bloodpress.bp.esc_attr(admin_email)}\"></td></tr><tr><th>Date Format</th><td><input type=\"text\" name=\"date_format\" value=\"${bloodpress.bp.esc_attr(date_format)}\"></td></tr><tr><th>Time Format</th><td><input type=\"text\" name=\"time_format\" value=\"${bloodpress.bp.esc_attr(time_format)}\"></td></tr></tbody></table><p class=\"submit\"><button type=\"submit\" class=\"button button-primary\">Save Changes</button></p></form>"
+    let permalink_structure = bloodpress.bp.option("permalink_structure", "")?
+    let plain_sel = if permalink_structure.len() == 0 { "selected" } else { "" }
+    let pretty_sel = if permalink_structure.len() > 0 { "selected" } else { "" }
+    let content = "<form method=\"post\" action=\"/bp-admin/options-general.php\"><table class=\"form-table\"><tbody><tr><th>Site Title</th><td><input type=\"text\" name=\"blogname\" value=\"${bloodpress.bp.esc_attr(blogname)}\"></td></tr><tr><th>Tagline</th><td><input type=\"text\" name=\"blogdescription\" value=\"${bloodpress.bp.esc_attr(blogdescription)}\"></td></tr><tr><th>BloodPress Address (URL)</th><td><input type=\"text\" name=\"siteurl\" value=\"${bloodpress.bp.esc_attr(siteurl)}\"></td></tr><tr><th>Site Address (URL)</th><td><input type=\"text\" name=\"home\" value=\"${bloodpress.bp.esc_attr(siteurl)}\"></td></tr><tr><th>E-mail Address</th><td><input type=\"email\" name=\"admin_email\" value=\"${bloodpress.bp.esc_attr(admin_email)}\"></td></tr><tr><th>Date Format</th><td><input type=\"text\" name=\"date_format\" value=\"${bloodpress.bp.esc_attr(date_format)}\"></td></tr><tr><th>Time Format</th><td><input type=\"text\" name=\"time_format\" value=\"${bloodpress.bp.esc_attr(time_format)}\"></td></tr><tr><th>Permalink Structure</th><td><select name=\"permalink_structure\"><option value=\"\" ${plain_sel}>Plain (/?p=ID)</option><option value=\"/%postname%/\" ${pretty_sel}>Post name (/slug)</option></select></td></tr></tbody></table><p class=\"submit\"><button type=\"submit\" class=\"button button-primary\">Save Changes</button></p></form>"
     let page = shell("General Settings", user, "options-general.php", notice, move content)?
     bloodpress.bp.html(200u16, move page)
 }
@@ -327,12 +330,14 @@ pub fn settings_save(user: bloodpress.users.User, pairs: Vec<(str, str)>) -> htt
     let admin_email = bloodpress.bp.field(pairs, "admin_email")
     let date_format = bloodpress.bp.field(pairs, "date_format")
     let time_format = bloodpress.bp.field(pairs, "time_format")
+    let permalink_structure = bloodpress.bp.field(pairs, "permalink_structure")
     if blogname.len() > 0 { bloodpress.bp.set_option("blogname", blogname)? }
     if blogdescription.len() > 0 { bloodpress.bp.set_option("blogdescription", blogdescription)? }
     if siteurl.len() > 0 { bloodpress.bp.set_option("siteurl", siteurl)?; bloodpress.bp.set_option("home", siteurl)? }
     if admin_email.len() > 0 { bloodpress.bp.set_option("admin_email", admin_email)? }
     if date_format.len() > 0 { bloodpress.bp.set_option("date_format", date_format)? }
     if time_format.len() > 0 { bloodpress.bp.set_option("time_format", time_format)? }
+    bloodpress.bp.set_option("permalink_structure", permalink_structure)?
     bloodpress.admin.settings(user, "Settings saved.")?
 }
 

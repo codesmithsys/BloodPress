@@ -9,6 +9,17 @@ fn kv(key: str, value: str) -> bloodpress.template.TPair {
     bloodpress.template.TPair { key: key.clone(), value: value.clone() }
 }
 
+fn post_url(p: bloodpress.posts.Post) -> str needs { sql.Db } fails { sql.Error } {
+    let structure = bloodpress.bp.option("permalink_structure", "")?
+    if structure.len() > 0 && p.post_name.len() > 0 {
+        "/${p.post_name}"
+    } else if p.post_type == "page" {
+        "/?page_id=${p.id}"
+    } else {
+        "/?p=${p.id}"
+    }
+}
+
 fn body_class_for(kind: str) -> str {
     if kind == "home" || kind == "front" {
         "home blog bp-theme-native"
@@ -70,7 +81,7 @@ pub fn list_page(
         let row = Vec.new<bloodpress.template.TPair>()
         row.push(kv("post.id", "${p.id}"))
         row.push(kv("post.title", p.post_title))
-        row.push(kv("post.url", "/?p=${p.id}"))
+        row.push(kv("post.url", post_url(p)?))
         row.push(kv("post.date", bloodpress.bp.format_date(p.post_date)))
         row.push(kv("post.author", author_name))
         row.push(kv("post.author_url", "/?author=${p.post_author}"))
@@ -140,7 +151,7 @@ pub fn single_page(
     variables.push(kv("comments_title", comment_label))
     variables.push(kv("post.id", "${post.id}"))
     variables.push(kv("post.title", post.post_title))
-    variables.push(kv("post.url", "/?p=${post.id}"))
+    variables.push(kv("post.url", post_url(post)?))
     variables.push(kv("post.date", bloodpress.bp.format_date(post.post_date)))
     variables.push(kv("post.author", author_name.clone()))
     variables.push(kv("post.author_url", "/?author=${post.post_author}"))
@@ -152,7 +163,7 @@ pub fn single_page(
     let post_row = Vec.new<bloodpress.template.TPair>()
     post_row.push(kv("post.id", "${post.id}"))
     post_row.push(kv("post.title", post.post_title.clone()))
-    post_row.push(kv("post.url", "/?p=${post.id}"))
+    post_row.push(kv("post.url", post_url(post)?))
     post_row.push(kv("post.date", bloodpress.bp.format_date(post.post_date)))
     post_row.push(kv("post.author", author_name.clone()))
     post_row.push(kv("post.author_url", "/?author=${post.post_author}"))
