@@ -3,27 +3,28 @@
 This is a multi-phase, multi-month effort. Each phase is independently shippable.
 
 ## Phase A — Content lifecycle (foundation)
-- [ ] Post statuses: draft, pending, private, publish, future (scheduled), trash
-- [ ] Revisions + autosave (bp_posts + bp_postmeta or bp_posts with post_type=revision)
+- [x] Post statuses: draft, pending, private, publish, trash (future/scheduled pending)
+- [x] Revisions (restorable snapshots) — autosave pending
 - [ ] Post locking (edit lock in postmeta)
-- [ ] Trash/restore workflow
+- [x] Trash/restore workflow
 - [ ] Sticky posts, post formats
 
 ## Phase B — Permalinks & routing
-- [ ] Pretty permalink structures (%postname%, %category%, %year%, etc.)
-- [ ] Rewrite rule engine
-- [ ] Custom permalink per post (slug)
+- [x] Pretty permalink structure (%postname%) via General Settings
+- [ ] Rewrite rule engine (date/category/tag prefixes)
+- [x] Custom permalink per post (slug)
 - [ ] Redirect on slug change
 
 ## Phase C — Media
-- [ ] Physical delete + REST endpoints
+- [x] Physical delete + REST endpoints
 - [ ] Image sizes/thumbnails (requires image decode/encode)
 - [ ] Featured images, galleries, oEmbed
 - [ ] Media library grid, alt text/captions UI
 - [ ] Media editing (crop/rotate)
 
 ## Phase D — Users & auth
-- [ ] Registration, password reset, email verification
+- [x] Registration (subscriber role)
+- [ ] Password reset token/email delivery, email verification
 - [ ] Application passwords, 2FA hooks
 - [ ] Granular capabilities beyond 5 roles
 - [ ] User meta UI

@@ -51,7 +51,7 @@ five-minute setup: site title, admin username, email, password).
 
 ## Verification
 
-`blood check` passes and `blood test` passes 10/10 tests, including Argon2
+`blood check` passes and `blood test` passes 23/23 tests, including Argon2
 hash/verify over AWS-LC, SQLite-backed CRUD, digest nonce issue/consume, and
 default-theme resolution.
 
@@ -77,11 +77,22 @@ settings, profiles, login/session cookies, media upload/library with registered
 file serving, RSS/Atom feeds, and the `/bp-json` REST API are implemented and
 verified over HTTP.
 
+## Native themes and extensions
+
+- Safe `{{…}}` template engine with escaped variables, sanitized raw content
+  slots, bounded loops, partials, and template hierarchy (`front-page`,
+  `home`, `single`, `page`, `archive`, `404`, with active→Classic fallback).
+- Classic and Starter themes under `bp-content/themes/`; Appearance manager
+  lists installed themes and activates via CSRF-protected POST.
+- Compiled Blood extensions are declared in `plugins.blood`, activated from the
+  Plugins screen, and dispatched through static hooks (see `docs/extensions.md`).
+  PHP plugins and runtime code uploads are not supported.
+
 ## Still in progress
 
-- The safe `{{…}}` template engine and full theme hierarchy. The Classic theme
-  currently renders through the built-in Blood layout while its packaged
-  manifest/CSS live under `bp-content/themes/classic/`.
-- The Appearance manager (preview/create/edit themes) and the Starter theme.
-- Compiled Blood extension/plugin management.
-- Media delete/REST completion and one-time CSRF enforcement on every admin form.
+See `docs/wp-6x-roadmap.md` for the full WordPress 6.x parity roadmap.
+Completed since the first release: trash/restore, post revisions, registration,
+optional pretty permalinks, physical media deletion, REST media endpoints, and
+CSRF nonces on theme/plugin/upload/delete forms. Remaining major gaps include
+image thumbnails/featured images, navigation menus & widgets, full REST CRUD,
+cron/mail/HTTP API/import-export, and the block editor / full site editing.
