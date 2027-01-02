@@ -1,0 +1,93 @@
+namespace bloodpress.plugins
+
+/// A statically compiled BloodPress extension descriptor.
+@derive(sql.Row)
+pub struct Extension {
+    pub id: str
+    pub name: str
+    pub version: str
+    pub description: str
+}
+
+/// Declared capabilities for one extension (stored alongside the descriptor).
+pub struct CapabilitySet {
+    pub extension_id: str
+    pub capabilities: Vec<str>
+}
+
+/// The compile-time extension registry. New extensions are added here and
+/// rebuilt into the executable; there is no runtime install path.
+pub fn registry() -> Vec<Extension> {
+    let v = Vec.new<Extension>()
+    v.push(Extension {
+        id: "sample".clone(),
+        name: "Sample Extension".clone(),
+        version: "0.1.0".clone(),
+        description: "Demonstrates a compiled extension: appends a small label to the site footer while active.".clone(),
+    })
+    v
+}
+
+/// Declared capabilities per registered extension.
+pub fn capabilities(id: str) -> Vec<str> {
+    let v = Vec.new<str>()
+    if id == "sample" {
+        v.push("filter:bloodpress.site.footer".clone())
+    }
+    v
+}
+
+/// Look up an extension descriptor by ID; None for unknown IDs.
+pub fn get(id: str) -> Option<Extension> {
+    for e in registry() {
+        if e.id == id {
+            return Option<Extension>.Some(e.clone())
+        }
+    }
+    Option<Extension>.None
+}
+
+/// List all statically compiled extensions.
+pub fn list() -> Vec<Extension> {
+    registry()
+}
+
+/// Read the persisted activation flag for an extension (defaults to false).
+pub fn is_active(id: str) -> bool needs { sql.Db } fails { sql.Error } {
+    let key = "bloodpress_plugin_${id}_active"
+    match bloodpress.config.get(key)? {
+        .Some(v) => v == "1",
+        .None => false,
+    }
+}
+
+/// Persist activation state. Validates the ID against the compile-time registry
+/// first; unknown IDs are refused without writing anything.
+pub fn set_active(id: str, enabled: bool) needs { sql.Db, std.sys.Clock } fails { sql.Error } {
+    match get(id) {
+        .Some(_) => {}
+        .None => return,
+    }
+    let key = "bloodpress_plugin_${id}_active"
+    let value = if enabled { "1" } else { "0" }
+    bloodpress.config.set(key, value)?
+}
+
+/// Apply a named filter through compiled extension callbacks.
+/// Only known compiled callbacks whose extension is active run; unknown hooks
+/// or inactive extensions leave the value unchanged.
+pub fn apply_filter(hook_name: str, move value: str) -> str needs { sql.Db } fails { sql.Error } {
+    if hook_name == "bloodpress.site.footer" {
+        if is_active("sample")? {
+            let marker = bloodpress.plugins.sample.footer_marker()
+            return "${value}\n${marker}"
+        }
+    }
+    value
+}
+
+/// Dispatch a named action through compiled extension callbacks.
+pub fn dispatch_action(hook_name: str) needs { sql.Db } fails { sql.Error } {
+    // No compiled actions are registered yet; reserved for future extensions.
+    let _ = hook_name
+}

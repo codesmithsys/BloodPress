@@ -1,0 +1,6 @@
+namespace bloodpress.plugins.sample
+
+/// The marker the sample extension appends to the site footer while active.
+pub fn footer_marker() -> str {
+    "<!-- bloodpress-sample-extension -->"
+}

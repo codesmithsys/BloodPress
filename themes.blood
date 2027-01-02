@@ -230,7 +230,7 @@ pub fn resolve(active_slug: str, kind: str) -> Option<ResolvedTemplate> needs { 
 }
 
 /// Load header/footer partials, preferring the active theme and falling back to classic.
-pub fn load_partials(active_slug: str) -> Vec<bloodpress.template.TPair> needs { std.sys.Fs } {
+pub fn load_partials(active_slug: str) -> Vec<bloodpress.template.TPair> needs { sql.Db, std.sys.Fs } {
     let out = Vec.new<bloodpress.template.TPair>()
     let names = ["header", "footer"]
     for pname in names {
@@ -246,7 +246,12 @@ pub fn load_partials(active_slug: str) -> Vec<bloodpress.template.TPair> needs {
             }
         }
         if source.len() > 0 {
-            out.push(bloodpress.template.TPair { key: pname.clone(), value: source })
+            let rendered = if pname == "footer" {
+                try { bloodpress.plugins.apply_filter("bloodpress.site.footer", source.clone())? } catch { _ => source.clone() }
+            } else {
+                source.clone()
+            }
+            out.push(bloodpress.template.TPair { key: pname.clone(), value: rendered })
         }
     }
     out

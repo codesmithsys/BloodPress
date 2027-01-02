@@ -202,6 +202,32 @@ pub fn appearance(user: bloodpress.users.User, notice: str, nonce: str) -> http.
     bloodpress.bp.html(200u16, move page)
 }
 
+/// Plugins screen: list statically compiled extensions with activation controls.
+pub fn plugins(user: bloodpress.users.User, notice: str, nonce_map: str) -> http.Response needs { sql.Db, std.sys.Random, std.sys.Clock, crypto.Crypto } fails { sql.Error, std.os.Errno, crypto.Error } {
+    let exts = bloodpress.plugins.list()
+    let rows = ""
+    for e in exts {
+        let active_state = bloodpress.plugins.is_active(e.id)?
+        let state_label = if active_state { "Active" } else { "Inactive" }
+        let state_class = if active_state { "bp-plugin-active" } else { "bp-plugin-inactive" }
+        let caps = bloodpress.plugins.capabilities(e.id)
+        let cap_text = ""
+        for c in caps {
+            if cap_text.len() > 0 { cap_text.push(", ") }
+            cap_text.push(c)
+        }
+        if cap_text.len() == 0 { cap_text = "(none declared)" }
+        let action = if active_state { "deactivate" } else { "activate" }
+        let button_label = if active_state { "Deactivate" } else { "Activate" }
+        let button_class = if active_state { "button" } else { "button button-primary" }
+        let nonce = bloodpress.nonce.issue(user.id, "plugin-${action}-${e.id}")?
+        rows.push("<tr><td class=\"row-title\">${bloodpress.bp.esc(e.name)} <span class=\"bp-plugin-version\">${bloodpress.bp.esc(e.version)}</span></td><td><code>${bloodpress.bp.esc(e.id)}</code></td><td>${bloodpress.bp.esc(e.description)}</td><td>${bloodpress.bp.esc(cap_text)}</td><td><span class=\"${state_class}\">${state_label}</span></td><td><form method=\"post\" action=\"/bp-admin/plugins.php\" style=\"display:inline\"><input type=\"hidden\" name=\"action\" value=\"${action}\"><input type=\"hidden\" name=\"plugin_id\" value=\"${bloodpress.bp.esc_attr(e.id)}\"><input type=\"hidden\" name=\"_bpnonce\" value=\"${nonce}\"><button type=\"submit\" class=\"${button_class}\">${button_label}</button></form></td></tr>")
+    }
+    let content = "<div class=\"wrap\"><h2>Plugins</h2><p class=\"description\">BloodPress extensions are compiled into the <code>bloodpress</code> executable. Activation state is stored in the database; enabling a new extension requires a registry edit and rebuild/restart. There is no runtime source or binary upload.</p><table class=\"bp-list-table\"><thead><tr><th>Name</th><th>ID</th><th>Description</th><th>Capabilities</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div><style>.bp-plugin-active{color:#00a32a;font-weight:600}.bp-plugin-inactive{color:#646970}.bp-plugin-version{color:#646970;font-size:.8rem;font-weight:400}</style>"
+    let page = shell("Plugins", user, "plugins.php", notice, move content)?
+    bloodpress.bp.html(200u16, move page)
+}
+
 /// Media, Appearance, Plugins placeholder screens (authentic empty states).
 pub fn placeholder(user: bloodpress.users.User, title: str, active: str, message: str) -> http.Response needs { sql.Db } fails { sql.Error } {
     let content = "<div class=\"postbox\"><div class=\"inside\"><p>${bloodpress.bp.esc(message)}</p><p><a href=\"/bp-admin/\">Return to Dashboard</a></p></div></div>"

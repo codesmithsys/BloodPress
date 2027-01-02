@@ -132,6 +132,11 @@ pub service Site {
     @http.request(req)
     fn admin_plugins(req: http.Request) -> http.Response
 
+    @http.post(path: "/bp-admin/plugins.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_plugins_save(req: http.Request, body: [u8]) -> http.Response
+
     @http.get(path: "/bp-admin/link-manager.php")
     @http.request(req)
     fn admin_links(req: http.Request) -> http.Response
@@ -654,7 +659,47 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
 
     fn admin_plugins(req: http.Request) -> http.Response {
         match admin_guard(req) {
-            .Some(u) => try { bloodpress.admin.placeholder(u, "Plugins", "plugins.php", "Plugin management is not available in this BloodPress build yet.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            .Some(u) => {
+                let qp = bloodpress.bp.query_pairs(req)
+                let updated = bloodpress.bp.field(qp, "updated")
+                let notice = if updated == "activated" { "Plugin activated." } else if updated == "deactivated" { "Plugin deactivated." } else { "" }
+                try { bloodpress.admin.plugins(u, notice, "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.bp.redirect("/bp-login.php?redirect_to=/bp-admin/plugins.php")
+        }
+    }
+
+    fn admin_plugins_save(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let pairs = bloodpress.bp.body_pairs(body)
+                let action = bloodpress.bp.field(pairs, "action")
+                let plugin_id = bloodpress.bp.field(pairs, "plugin_id")
+                let token = bloodpress.bp.field(pairs, "_bpnonce")
+                let nonce_action = "plugin-${action}-${plugin_id}"
+                let valid = try { bloodpress.nonce.consume(token, u.id, nonce_action)? } catch { _ => false }
+                if !valid {
+                    return try { bloodpress.admin.plugins(u, "Security token invalid or expired. Please try again.", "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+                // Validate registry membership.
+                let exists = match bloodpress.plugins.get(plugin_id) {
+                    .Some(_) => true,
+                    .None => false,
+                }
+                if !exists {
+                    return try { bloodpress.admin.plugins(u, "Unknown plugin.", "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+                if action != "activate" && action != "deactivate" {
+                    return try { bloodpress.admin.plugins(u, "Unknown plugin action.", "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+                let enabled = action == "activate"
+                let _ = try { bloodpress.plugins.set_active(plugin_id, enabled)? } catch { _ => () }
+                if enabled {
+                    bloodpress.bp.redirect("/bp-admin/plugins.php?updated=activated")
+                } else {
+                    bloodpress.bp.redirect("/bp-admin/plugins.php?updated=deactivated")
+                }
+            }
             .None => bloodpress.bp.redirect("/bp-login.php?redirect_to=/bp-admin/plugins.php")
         }
     }
