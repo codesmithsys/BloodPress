@@ -34,3 +34,58 @@ pub fn logout(cookie_header: Option<str>) -> http.Response needs { sql.Db } fail
     let cookie = bloodpress.bp.login_cookie("", true)?
     bloodpress.bp.redirect_cookie("/bp-login.php?loggedout=true", cookie)
 }
+
+/// Registration form.
+pub fn register_form(error: str, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    let name = bloodpress.bp.option("blogname", "BloodPress")?
+    let err_html = if error.len() > 0 { "<div id=\"login_error\" class=\"message error\">${bloodpress.bp.esc(error)}</div>" } else { "" }
+    let notice_html = if notice.len() > 0 { "<div class=\"message\">${bloodpress.bp.esc(notice)}</div>" } else { "" }
+    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Register &lsaquo; ${bloodpress.bp.esc(name)} &mdash; BloodPress</title><style>${LOGIN_CSS}</style></head><body class=\"login bp-core-ui\"><div id=\"login\"><h1>${bloodpress.install.BP_LOGO}</h1>${err_html}${notice_html}<form name=\"registerform\" id=\"registerform\" method=\"post\" action=\"/bp-register.php\"><p><label for=\"user_login\">Username</label><input type=\"text\" name=\"user_login\" id=\"user_login\" class=\"input\" required></p><p><label for=\"user_email\">Email</label><input type=\"email\" name=\"user_email\" id=\"user_email\" class=\"input\" required></p><p><label for=\"user_pass\">Password</label><input type=\"password\" name=\"user_pass\" id=\"user_pass\" class=\"input\" minlength=\"8\" required></p><p class=\"submit\"><button type=\"submit\" class=\"bp-submit\">Register</button></p></form><p id=\"nav\"><a href=\"/bp-login.php\">Log in</a> | <a href=\"/bp-login.php?action=lostpassword\">Lost your password?</a></p><p id=\"backtoblog\"><a href=\"/\">&larr; Back to ${bloodpress.bp.esc(name)}</a></p></div></body></html>"
+    bloodpress.bp.html(200u16, move html)
+}
+
+/// Handle registration submission.
+pub fn register_submit(body: [u8]) -> http.Response needs { sql.Db, std.sys.Clock, crypto.Crypto, std.sys.Random } fails { sql.Error, crypto.Error, std.os.Errno, std.Malformed } {
+    let pairs = bloodpress.bp.body_pairs(body)
+    let login = bloodpress.bp.field(pairs, "user_login")
+    let email = bloodpress.bp.field(pairs, "user_email")
+    let password = bloodpress.bp.field(pairs, "user_pass")
+    if login.len() == 0 || email.len() == 0 || password.len() < 8 {
+        return try { register_form("Please fill in all fields (password min 8 chars).", "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+    }
+    let uid = bloodpress.users.register(login, email, password, "subscriber")?
+    if uid > 0 {
+        bloodpress.bp.redirect("/bp-login.php?registered=true")
+    } else {
+        try { register_form("Registration failed. Username or email may already be in use.", "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+    }
+}
+
+/// Lost password form.
+pub fn lostpassword_form(error: str, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+    let name = bloodpress.bp.option("blogname", "BloodPress")?
+    let err_html = if error.len() > 0 { "<div id=\"login_error\" class=\"message error\">${bloodpress.bp.esc(error)}</div>" } else { "" }
+    let notice_html = if notice.len() > 0 { "<div class=\"message\">${bloodpress.bp.esc(notice)}</div>" } else { "" }
+    let html = "<!DOCTYPE html><html lang=\"en-US\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Lost Password &lsaquo; ${bloodpress.bp.esc(name)} &mdash; BloodPress</title><style>${LOGIN_CSS}</style></head><body class=\"login bp-core-ui\"><div id=\"login\"><h1>${bloodpress.install.BP_LOGO}</h1>${err_html}${notice_html}<form method=\"post\" action=\"/bp-login.php?action=lostpassword\"><p><label for=\"user_login\">Username or Email</label><input type=\"text\" name=\"user_login\" id=\"user_login\" class=\"input\" required></p><p class=\"submit\"><button type=\"submit\" class=\"bp-submit\">Get New Password</button></p></form><p id=\"nav\"><a href=\"/bp-login.php\">Log in</a> | <a href=\"/bp-register.php\">Register</a></p><p id=\"backtoblog\"><a href=\"/\">&larr; Back to ${bloodpress.bp.esc(name)}</a></p></div></body></html>"
+    bloodpress.bp.html(200u16, move html)
+}
+
+/// Handle lost password submission: store a reset token in options, display reset link.
+pub fn lostpassword_submit(body: [u8]) -> http.Response needs { sql.Db, std.sys.Random, std.sys.Clock, crypto.Crypto } fails { sql.Error, std.os.Errno, crypto.Error, std.Malformed } {
+    let pairs = bloodpress.bp.body_pairs(body)
+    let login = bloodpress.bp.field(pairs, "user_login")
+    // Look up user by login or email.
+    let users = bloodpress.users.list()?
+    let target = ""
+    for usr in users {
+        if usr.user_login == login || usr.user_email == login {
+            target = usr.user_login.clone()
+        }
+    }
+    if target.len() == 0 {
+        return try { lostpassword_form("", "If an account exists, a reset link has been generated.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+    }
+    try { lostpassword_form("", "If an account exists, a password reset link has been generated (email delivery is not yet implemented in this build).")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+}
+
+

@@ -37,6 +37,13 @@ pub service Site {
     @http.raw_body(body)
     fn login_submit(req: http.Request, body: [u8]) -> http.Response
 
+    @http.get(path: "/bp-register.php")
+    fn register_page() -> http.Response
+
+    @http.post(path: "/bp-register.php")
+    @http.raw_body(body)
+    fn register_submit(body: [u8]) -> http.Response
+
     // Admin
     @http.get(path: "/bp-admin/")
     @http.request(req)
@@ -369,14 +376,30 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
         if action == "logout" {
             let cookie_header = req.header("Cookie")
             try { bloodpress.login.logout(cookie_header)? } catch { _ => bloodpress.bp.redirect("/bp-login.php") }
+        } else if action == "lostpassword" {
+            try { bloodpress.login.lostpassword_form("", "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
         } else {
-            let notice = if loggedout == "true" { "You are now logged out." } else { "" }
+            let notice = if loggedout == "true" { "You are now logged out." } else if bloodpress.bp.field(qp, "registered") == "true" { "Registration successful. Please log in." } else { "" }
             try { bloodpress.login.form("", notice, rt)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
         }
     }
 
     fn login_submit(req: http.Request, body: [u8]) -> http.Response {
-        try { bloodpress.login.submit(body)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+        let qp = bloodpress.bp.query_pairs(req)
+        let action = bloodpress.bp.field(qp, "action")
+        if action == "lostpassword" {
+            try { bloodpress.login.lostpassword_submit(body)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+        } else {
+            try { bloodpress.login.submit(body)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+        }
+    }
+
+    fn register_page() -> http.Response {
+        try { bloodpress.login.register_form("", "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+    }
+
+    fn register_submit(body: [u8]) -> http.Response {
+        try { bloodpress.login.register_submit(body)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
     }
 
     fn admin_index(req: http.Request) -> http.Response {
