@@ -1,0 +1,40 @@
+{{> header}}
+<article id="post-{{post.id}}" class="entry entry-single">
+  <header class="entry-header">
+    <h1 class="entry-title">{{post.title}}</h1>
+    <div class="entry-meta">{{post.date}} &middot; {{post.author}} &middot; {{post.comment_count}} comments</div>
+  </header>
+  <div class="entry-content">{{{post.content}}}</div>
+  <footer class="entry-footer">{{post.categories}}</footer>
+</article>
+<section id="comments" class="comments-area">
+  <h2 class="comments-title">{{comments_title}}</h2>
+  <ol class="comment-list">
+    {{#each comments}}
+    <li class="comment">
+      <div class="comment-body">
+        <p class="comment-meta">
+          <span class="comment-author">{{comment.author}}</span>
+          <span class="comment-date">{{comment.date}}</span>
+        </p>
+        <div class="comment-content">{{{comment.content}}}</div>
+      </div>
+    </li>
+    {{/each}}
+  </ol>
+  <div id="respond" class="comment-respond">
+    <h3 id="reply-title" class="comment-reply-title">Leave a Reply</h3>
+    <form action="/bp-comments-post.php" method="post" id="commentform" class="comment-form">
+      <input type="hidden" name="comment_post_ID" value="{{post.id}}">
+      <p class="comment-notes">Your email address will not be published.</p>
+      <label for="author">Name</label>
+      <input type="text" id="author" name="author" required>
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" required>
+      <label for="comment">Comment</label>
+      <textarea id="comment" name="comment" required></textarea>
+      <p><input name="submit" type="submit" id="submit" class="submit" value="Post Comment"></p>
+    </form>
+  </div>
+</section>
+{{> footer}}
