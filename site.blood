@@ -224,19 +224,31 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
             let id = try { std.text.parse_i64(p)? } catch { _ => 0i64 }
             match try { bloodpress.posts.get_published(id)? } catch { _ => Option<bloodpress.posts.Post>.None } {
                 .Some(post) => {
-                    let article = try { bloodpress.theme.post_article(post, 1i64)? } catch { _ => "<p>Could not render post.</p>" }
-                    try { bloodpress.theme.layout(post.post_title, move article, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                    try {
+                        bloodpress.theme_render.single_page("single", post.post_title, post)?
+                    } catch {
+                        _ => {
+                            let article = try { bloodpress.theme.post_article(post, 1i64)? } catch { _ => "<p>Could not render post.</p>" }
+                            try { bloodpress.theme.layout(post.post_title, move article, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                        }
+                    }
                 }
-                .None => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.bp.html(404u16, "Not found") }
+                .None => try { bloodpress.theme_render.not_found_page()? } catch { _ => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.bp.html(404u16, "Not found") } }
             }
         } else if page_id.len() > 0 {
             let id = try { std.text.parse_i64(page_id)? } catch { _ => 0i64 }
             match try { bloodpress.posts.get_published_of_type(id, "page")? } catch { _ => Option<bloodpress.posts.Post>.None } {
                 .Some(post) => {
-                    let article = try { bloodpress.theme.post_article(post, 1i64)? } catch { _ => "<p>Could not render page.</p>" }
-                    try { bloodpress.theme.layout(post.post_title, move article, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                    try {
+                        bloodpress.theme_render.single_page("page", post.post_title, post)?
+                    } catch {
+                        _ => {
+                            let article = try { bloodpress.theme.post_article(post, 1i64)? } catch { _ => "<p>Could not render page.</p>" }
+                            try { bloodpress.theme.layout(post.post_title, move article, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                        }
+                    }
                 }
-                .None => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.bp.html(404u16, "Not found") }
+                .None => try { bloodpress.theme_render.not_found_page()? } catch { _ => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.bp.html(404u16, "Not found") } }
             }
         } else if cat.len() > 0 {
             let id = try { std.text.parse_i64(cat)? } catch { _ => 0i64 }
@@ -309,10 +321,16 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
         }
         match try { bloodpress.posts.get_published(id)? } catch { _ => Option<bloodpress.posts.Post>.None } {
             .Some(p) => {
-                let article = try { bloodpress.theme.post_article(p, 1i64)? } catch { _ => "<p>Could not render post.</p>" }
-                try { bloodpress.theme.layout(p.post_title, move article, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                try {
+                    bloodpress.theme_render.single_page("single", p.post_title, p)?
+                } catch {
+                    _ => {
+                        let article = try { bloodpress.theme.post_article(p, 1i64)? } catch { _ => "<p>Could not render post.</p>" }
+                        try { bloodpress.theme.layout(p.post_title, move article, true)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                    }
+                }
             }
-            .None => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.bp.html(404u16, "Not found") }
+            .None => try { bloodpress.theme_render.not_found_page()? } catch { _ => try { bloodpress.theme.not_found()? } catch { _ => bloodpress.bp.html(404u16, "Not found") } }
         }
     }
 

@@ -90,7 +90,12 @@ pub fn field(pairs: [(str, str)], key: str) -> str {
 
 /// Build an HTML response with the given status.
 pub fn html(status: u16, move body: str) -> http.Response {
-    http.Response.ok(move body).with_content_type("text/html; charset=utf-8")
+    http.Response {
+        status: status
+        content_type: "text/html; charset=utf-8"
+        headers: ""
+        body: http.Body.Text(body)
+    }
 }
 
 /// Build a 302 redirect response.

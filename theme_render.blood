@@ -103,3 +103,131 @@ pub fn list_page(
     let html = bloodpress.template.render(resolved.source, variables, loops, partials)?
     bloodpress.bp.html(200u16, html)
 }
+
+/// Render a single post or page through the active file theme.
+/// Provides flat `post.*` fields plus a one-row `posts` loop so themes whose
+/// hierarchy falls back to index (e.g. Starter) still render the entry.
+pub fn single_page(
+    kind: str,
+    document_title: str,
+    post: bloodpress.posts.Post,
+) -> http.Response needs { sql.Db, std.sys.Fs } fails { sql.Error, std.sys.IoError } {
+    let site_name = bloodpress.bp.option("blogname", "BloodPress")?
+    let site_desc = bloodpress.bp.option("blogdescription", "Just another BloodPress site")?
+    let active = bloodpress.theme.active_slug()?
+
+    let cats = bloodpress.terms.for_post(post.id, "category")?
+    let cat_names = ""
+    for c in cats {
+        if cat_names.len() > 0 {
+            cat_names.push(", ")
+        }
+        cat_names.push(c.name.clone())
+    }
+    let author_name = match bloodpress.users.get(post.post_author)? {
+        .Some(u) => u.display_name,
+        .None => "BloodPress".clone(),
+    }
+    let title = if document_title.len() > 0 { "${document_title} &ndash; ${site_name}" } else { site_name.clone() }
+    let body_class = body_class_for(kind)
+    let comment_label = if post.comment_count == 1 { "1 Comment" } else { "${post.comment_count} Comments" }
+
+    let variables = Vec.new<bloodpress.template.TPair>()
+    variables.push(kv("document.title", title))
+    variables.push(kv("site.title", site_name))
+    variables.push(kv("site.description", site_desc))
+    variables.push(kv("body.class", body_class))
+    variables.push(kv("comments_title", comment_label))
+    variables.push(kv("post.id", "${post.id}"))
+    variables.push(kv("post.title", post.post_title))
+    variables.push(kv("post.url", "/?p=${post.id}"))
+    variables.push(kv("post.date", bloodpress.bp.format_date(post.post_date)))
+    variables.push(kv("post.author", author_name.clone()))
+    variables.push(kv("post.author_url", "/?author=${post.post_author}"))
+    variables.push(kv("post.comment_count", "${post.comment_count}"))
+    variables.push(kv("post.categories", cat_names.clone()))
+    variables.push(kv("post.content", post.post_content))
+
+    // One-row posts loop for index-based fallback themes.
+    let post_row = Vec.new<bloodpress.template.TPair>()
+    post_row.push(kv("post.id", "${post.id}"))
+    post_row.push(kv("post.title", post.post_title.clone()))
+    post_row.push(kv("post.url", "/?p=${post.id}"))
+    post_row.push(kv("post.date", bloodpress.bp.format_date(post.post_date)))
+    post_row.push(kv("post.author", author_name.clone()))
+    post_row.push(kv("post.author_url", "/?author=${post.post_author}"))
+    post_row.push(kv("post.comment_count", "${post.comment_count}"))
+    post_row.push(kv("post.categories", cat_names.clone()))
+    post_row.push(kv("post.content", post.post_content.clone()))
+    let post_rows = Vec.new<Vec<bloodpress.template.TPair>>()
+    post_rows.push(post_row)
+    let loops = Vec.new<bloodpress.template.TLoop>()
+    loops.push(bloodpress.template.TLoop { name: "posts", rows: post_rows })
+
+    // Comments loop.
+    let comments = bloodpress.comments.list_for_post(post.id)?
+    let comment_rows = Vec.new<Vec<bloodpress.template.TPair>>()
+    for cm in comments {
+        let row = Vec.new<bloodpress.template.TPair>()
+        row.push(kv("comment.author", cm.comment_author))
+        row.push(kv("comment.date", bloodpress.bp.format_date(cm.comment_date)))
+        row.push(kv("comment.content", cm.comment_content))
+        comment_rows.push(row)
+    }
+    loops.push(bloodpress.template.TLoop { name: "comments", rows: comment_rows })
+
+    // Sidebar categories loop.
+    let cat_rows = Vec.new<Vec<bloodpress.template.TPair>>()
+    let all_cats = bloodpress.terms.list("category")?
+    for c in all_cats {
+        let row = Vec.new<bloodpress.template.TPair>()
+        row.push(kv("term.id", "${c.id}"))
+        row.push(kv("term.name", c.name))
+        row.push(kv("term.url", "/?cat=${c.id}"))
+        row.push(kv("term.count", "${c.count}"))
+        cat_rows.push(row)
+    }
+    loops.push(bloodpress.template.TLoop { name: "categories", rows: cat_rows })
+
+    let partials = bloodpress.themes.load_partials(active)
+    let resolved = match bloodpress.themes.resolve(active, kind) {
+        .Some(r) => r,
+        .None => fail std.sys.IoError { kind: std.sys.IoKind.NotFound, path: "theme template not found: ${kind}" },
+    }
+    let html = bloodpress.template.render(resolved.source, variables, loops, partials)?
+    bloodpress.bp.html(200u16, html)
+}
+
+/// Render the themed 404 page with the correct HTTP status.
+pub fn not_found_page() -> http.Response needs { sql.Db, std.sys.Fs } fails { sql.Error, std.sys.IoError } {
+    let site_name = bloodpress.bp.option("blogname", "BloodPress")?
+    let site_desc = bloodpress.bp.option("blogdescription", "Just another BloodPress site")?
+    let active = bloodpress.theme.active_slug()?
+
+    let variables = Vec.new<bloodpress.template.TPair>()
+    variables.push(kv("document.title", "Page not found &ndash; ${site_name}"))
+    variables.push(kv("site.title", site_name))
+    variables.push(kv("site.description", site_desc))
+    variables.push(kv("body.class", body_class_for("404")))
+
+    let cat_rows = Vec.new<Vec<bloodpress.template.TPair>>()
+    let all_cats = bloodpress.terms.list("category")?
+    for c in all_cats {
+        let row = Vec.new<bloodpress.template.TPair>()
+        row.push(kv("term.id", "${c.id}"))
+        row.push(kv("term.name", c.name))
+        row.push(kv("term.url", "/?cat=${c.id}"))
+        row.push(kv("term.count", "${c.count}"))
+        cat_rows.push(row)
+    }
+    let loops = Vec.new<bloodpress.template.TLoop>()
+    loops.push(bloodpress.template.TLoop { name: "categories", rows: cat_rows })
+
+    let partials = bloodpress.themes.load_partials(active)
+    let resolved = match bloodpress.themes.resolve(active, "404") {
+        .Some(r) => r,
+        .None => fail std.sys.IoError { kind: std.sys.IoKind.NotFound, path: "404 template not found" },
+    }
+    let html = bloodpress.template.render(resolved.source, variables, loops, partials)?
+    bloodpress.bp.html(404u16, html)
+}
