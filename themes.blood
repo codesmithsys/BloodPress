@@ -252,6 +252,26 @@ pub fn load_partials(active_slug: str) -> Vec<bloodpress.template.TPair> needs {
     out
 }
 
+/// List themes installed under the fixed themes root by reading each manifest.
+/// A directory without a valid manifest is skipped; if the root cannot be read,
+/// fall back to the compiled-in shipped catalog.
+pub fn list_installed() -> Vec<Theme> needs { std.sys.Fs } {
+    let entries = try { std.sys.Fs.list(THEMES_ROOT)? } catch { _ => Vec.new<std.sys.DirEntry>() }
+    let out = Vec.new<Theme>()
+    for e in entries {
+        if is_valid_slug(e.name) {
+            match read_manifest(e.name) {
+                .Some(t) => out.push(t),
+                .None => {}
+            }
+        }
+    }
+    if out.len() == 0 {
+        return shipped()
+    }
+    out
+}
+
 /// The themes shipped with BloodPress; created themes are added by the Appearance manager.
 pub fn shipped() -> Vec<Theme> {
     let v = Vec.new<Theme>()

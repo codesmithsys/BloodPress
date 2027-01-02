@@ -123,6 +123,11 @@ pub service Site {
     @http.request(req)
     fn admin_themes(req: http.Request) -> http.Response
 
+    @http.post(path: "/bp-admin/themes.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_themes_save(req: http.Request, body: [u8]) -> http.Response
+
     @http.get(path: "/bp-admin/plugins.php")
     @http.request(req)
     fn admin_plugins(req: http.Request) -> http.Response
@@ -597,7 +602,52 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
 
     fn admin_themes(req: http.Request) -> http.Response {
         match admin_guard(req) {
-            .Some(u) => try { bloodpress.admin.placeholder(u, "Themes", "themes.php", "Theme management is not available in this BloodPress build yet.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            .Some(u) => {
+                let qp = bloodpress.bp.query_pairs(req)
+                let updated = bloodpress.bp.field(qp, "updated")
+                let notice = if updated == "activated" { "Theme activated." } else { "" }
+                let nonce = try { bloodpress.nonce.issue(u.id, "theme-activate")? } catch { _ => "" }
+                try { bloodpress.admin.appearance(u, notice, nonce)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            }
+            .None => bloodpress.bp.redirect("/bp-login.php?redirect_to=/bp-admin/themes.php")
+        }
+    }
+
+    fn admin_themes_save(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let pairs = bloodpress.bp.body_pairs(body)
+                let action = bloodpress.bp.field(pairs, "action")
+                let slug = bloodpress.bp.field(pairs, "slug")
+                let token = bloodpress.bp.field(pairs, "_bpnonce")
+                let valid = try { bloodpress.nonce.consume(token, u.id, "theme-activate")? } catch { _ => false }
+                if !valid {
+                    let fresh = try { bloodpress.nonce.issue(u.id, "theme-activate")? } catch { _ => "" }
+                    return try { bloodpress.admin.appearance(u, "Security token invalid or expired. Please try again.", fresh)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+                if action != "activate" {
+                    let fresh = try { bloodpress.nonce.issue(u.id, "theme-activate")? } catch { _ => "" }
+                    return try { bloodpress.admin.appearance(u, "Unknown theme action.", fresh)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+                let exists = match bloodpress.themes.read_manifest(slug) {
+                    .Some(_) => true,
+                    .None => false,
+                }
+                if !exists {
+                    let fresh = try { bloodpress.nonce.issue(u.id, "theme-activate")? } catch { _ => "" }
+                    return try { bloodpress.admin.appearance(u, "That theme is not installed.", fresh)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+                let saved = try {
+                    bloodpress.bp.set_option("bloodpress_active_theme", slug)?
+                    true
+                } catch { _ => false }
+                if saved {
+                    bloodpress.bp.redirect("/bp-admin/themes.php?updated=activated")
+                } else {
+                    let fresh = try { bloodpress.nonce.issue(u.id, "theme-activate")? } catch { _ => "" }
+                    try { bloodpress.admin.appearance(u, "Could not save the active theme.", fresh)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+            }
             .None => bloodpress.bp.redirect("/bp-login.php?redirect_to=/bp-admin/themes.php")
         }
     }
