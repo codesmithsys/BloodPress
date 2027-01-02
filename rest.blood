@@ -2,7 +2,7 @@ namespace bloodpress.rest
 
 /// BloodPress REST API (`/bp-json/bp/v2/*`) — minimal JSON rendering.
 pub fn index() -> str {
-    "{\"name\":\"BloodPress\",\"description\":\"Just another BloodPress site\",\"url\":\"http://localhost:8090\",\"home\":\"http://localhost:8090\",\"namespaces\":[\"bp/v2\"],\"routes\":{\"/bp/v2/posts\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\",\"POST\"]},\"/bp/v2/pages\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/comments\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/categories\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/tags\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/users\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/settings\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]}}}"
+    "{\"name\":\"BloodPress\",\"description\":\"Just another BloodPress site\",\"url\":\"http://localhost:8090\",\"home\":\"http://localhost:8090\",\"namespaces\":[\"bp/v2\"],\"routes\":{\"/bp/v2/posts\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\",\"POST\"]},\"/bp/v2/media\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/media/(?P<id>\\\\d+)\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\",\"DELETE\"]},\"/bp/v2/pages\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/comments\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/categories\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/tags\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/users\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]},\"/bp/v2/settings\":{\"namespace\":\"bp/v2\",\"methods\":[\"GET\"]}}}"
 }
 
 pub fn posts_list() -> str needs { sql.Db } fails { sql.Error } {
@@ -31,6 +31,41 @@ fn post_json(p: bloodpress.posts.Post) -> str needs { sql.Db } fails { sql.Error
         .None => "admin"
     }
     "{\"id\":${p.id},\"title\":{\"rendered\":\"${bloodpress.bp.json_esc(p.post_title)}\"},\"content\":{\"rendered\":\"${bloodpress.bp.json_esc(p.post_content)}\"},\"status\":\"${bloodpress.bp.json_esc(p.post_status)}\",\"type\":\"${bloodpress.bp.json_esc(p.post_type)}\",\"slug\":\"${bloodpress.bp.json_esc(p.post_name)}\",\"date\":\"${bloodpress.bp.json_esc(p.post_date)}\",\"author\":${p.post_author},\"author_name\":\"${bloodpress.bp.json_esc(author)}\",\"comment_count\":${p.comment_count},\"link\":\"http://localhost:8090/?p=${p.id}\"}"
+}
+
+pub fn media_list() -> str needs { sql.Db } fails { sql.Error } {
+    let items = bloodpress.media.list_attachments(1, 100)?
+    let out = "["
+    let first = true
+    for a in items {
+        if !first { out.push(",") }
+        first = false
+        out.push(media_json(a)?)
+    }
+    out.push("]")
+    out
+}
+
+pub fn media_one(id: i64) -> str needs { sql.Db } fails { sql.Error } {
+    match bloodpress.media.get_attachment(id)? {
+        .Some(a) => media_json(a)?
+        .None => "{\"code\":\"rest_post_invalid_id\",\"message\":\"Invalid media ID.\"}"
+    }
+}
+
+fn media_json(a: bloodpress.media.AttachmentInfo) -> str needs { sql.Db } fails { sql.Error } {
+    "{\"id\":${a.id},\"date\":\"${bloodpress.bp.json_esc(a.date)}\",\"slug\":\"attachment-${a.id}\",\"type\":\"attachment\",\"mime_type\":\"${bloodpress.bp.json_esc(a.mime_type)}\",\"title\":{\"rendered\":\"${bloodpress.bp.json_esc(a.filename)}\"},\"source_url\":\"http://localhost:8090/media/${a.id}\",\"author\":${a.author_id}}"
+}
+
+pub fn media_delete(id: i64) -> str needs { sql.Db, std.sys.Fs } fails { sql.Error, std.sys.IoError } {
+    let info = bloodpress.media.get_attachment(id)?
+    match info {
+        .Some(_) => {
+            bloodpress.media.delete_attachment(id)?
+            "{\"deleted\":true,\"previous\":{\"id\":${id}}}"
+        }
+        .None => "{\"code\":\"rest_post_invalid_id\",\"message\":\"Invalid media ID.\"}"
+    }
 }
 
 pub fn pages_list() -> str needs { sql.Db } fails { sql.Error } {

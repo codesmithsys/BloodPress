@@ -218,11 +218,14 @@ pub fn save_upload(user_id: i64, filename: str, mime_type: str, file_bytes: [u8]
     post_id
 }
 
-/// Delete an attachment (record only - file deletion not available in Blood Fs).
-pub fn delete_attachment(id: i64) needs { sql.Db } fails { sql.Error } {
+/// Delete an attachment: remove the registered file from disk, then its records.
+pub fn delete_attachment(id: i64) needs { sql.Db, std.sys.Fs } fails { sql.Error, std.sys.IoError } {
     let info = get_attachment(id)?
     match info {
-        .Some(_) => {
+        .Some(att) => {
+            if is_contained(att.relative_path) {
+                let _ = try { std.sys.Fs.remove(att.relative_path)? } catch { _ => () }
+            }
             bloodpress.postmeta.delete_all(id)?
             bloodpress.posts.delete(id)?
         }

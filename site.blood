@@ -124,6 +124,11 @@ pub service Site {
     @http.raw_body(body)
     fn admin_upload_submit(req: http.Request, body: [u8]) -> http.Response
 
+    @http.post(path: "/bp-admin/media-delete.php")
+    @http.request(req)
+    @http.raw_body(body)
+    fn admin_media_delete(req: http.Request, body: [u8]) -> http.Response
+
     @http.get(path: "/media/{id}")
     fn serve_media(id: i64) -> http.Response
 
@@ -190,6 +195,16 @@ pub service Site {
     @http.delete(path: "/bp-json/bp/v2/posts/{id}")
     @http.request(req)
     fn rest_delete_post(id: i64, req: http.Request) -> http.Response
+
+    @http.get(path: "/bp-json/bp/v2/media")
+    fn rest_media() -> http.Response
+
+    @http.get(path: "/bp-json/bp/v2/media/{id}")
+    fn rest_media_one(id: i64) -> http.Response
+
+    @http.delete(path: "/bp-json/bp/v2/media/{id}")
+    @http.request(req)
+    fn rest_media_delete(id: i64, req: http.Request) -> http.Response
 
     @http.get(path: "/bp-json/bp/v2/pages")
     fn rest_pages() -> http.Response
@@ -622,7 +637,11 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
 
     fn admin_upload(req: http.Request) -> http.Response {
         match admin_guard(req) {
-            .Some(u) => try { bloodpress.admin.media_library(u, "")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            .Some(u) => {
+                let qp = bloodpress.bp.query_pairs(req)
+                let notice = if bloodpress.bp.field(qp, "deleted") == "1" { "Attachment deleted." } else { "" }
+                try { bloodpress.admin.media_library(u, notice)? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+            }
             .None => bloodpress.bp.redirect("/bp-login.php?redirect_to=/bp-admin/upload.php")
         }
     }
@@ -630,6 +649,12 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
     fn admin_upload_submit(req: http.Request, body: [u8]) -> http.Response {
         match admin_guard(req) {
             .Some(u) => {
+                let qp = bloodpress.bp.query_pairs(req)
+                let token = bloodpress.bp.field(qp, "_bpnonce")
+                let valid = try { bloodpress.nonce.consume(token, u.id, "media-upload")? } catch { _ => false }
+                if !valid {
+                    return try { bloodpress.admin.media_library(u, "Security token invalid or expired. Please try again.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
                 let ct = req.header("Content-Type") ?? ""
                 let (filename, mime, file_bytes) = bloodpress.media.parse_multipart(ct, body)
                 if filename.len() == 0 || file_bytes.len() == 0 {
@@ -648,6 +673,33 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
                 } else {
                     try { bloodpress.admin.media_library(u, "Upload failed.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
                 }
+            }
+            .None => bloodpress.bp.redirect("/bp-login.php?redirect_to=/bp-admin/upload.php")
+        }
+    }
+
+    fn admin_media_delete(req: http.Request, body: [u8]) -> http.Response {
+        match admin_guard(req) {
+            .Some(u) => {
+                let pairs = bloodpress.bp.body_pairs(body)
+                let token = bloodpress.bp.field(pairs, "_bpnonce")
+                let valid = try { bloodpress.nonce.consume(token, u.id, "media-delete")? } catch { _ => false }
+                if !valid {
+                    return try { bloodpress.admin.media_library(u, "Security token invalid or expired. Please try again.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+                if bloodpress.bp.field(pairs, "action") != "delete" {
+                    return try { bloodpress.admin.media_library(u, "Unknown media action.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+                let id = try { std.text.parse_i64(bloodpress.bp.field(pairs, "id"))? } catch { _ => 0i64 }
+                let exists = match try { bloodpress.media.get_attachment(id)? } catch { _ => Option<bloodpress.media.AttachmentInfo>.None } {
+                    .Some(_) => true,
+                    .None => false,
+                }
+                if !exists {
+                    return try { bloodpress.admin.media_library(u, "Attachment not found.")? } catch { _ => bloodpress.bp.html(500u16, "Internal Server Error") }
+                }
+                let _ = try { bloodpress.media.delete_attachment(id)? } catch { _ => () }
+                bloodpress.bp.redirect("/bp-admin/upload.php?deleted=1")
             }
             .None => bloodpress.bp.redirect("/bp-login.php?redirect_to=/bp-admin/upload.php")
         }
@@ -830,6 +882,21 @@ layer Site.Live: Site needs { sql.Db, crypto.Crypto, std.sys.Random, std.sys.Clo
 
     fn rest_post(id: i64) -> http.Response {
         try { bloodpress.bp.json(200u16, bloodpress.rest.post_one(id)?) } catch { _ => bloodpress.bp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_media() -> http.Response {
+        try { bloodpress.bp.json(200u16, bloodpress.rest.media_list()?) } catch { _ => bloodpress.bp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_media_one(id: i64) -> http.Response {
+        try { bloodpress.bp.json(200u16, bloodpress.rest.media_one(id)?) } catch { _ => bloodpress.bp.json(500u16, "{\"error\":\"server error\"}") }
+    }
+
+    fn rest_media_delete(id: i64, req: http.Request) -> http.Response {
+        match admin_guard(req) {
+            .Some(_) => try { bloodpress.bp.json(200u16, bloodpress.rest.media_delete(id)?) } catch { _ => bloodpress.bp.json(500u16, "{\"error\":\"server error\"}") }
+            .None => bloodpress.bp.json(401u16, "{\"code\":\"rest_forbidden\",\"message\":\"Sorry, you are not allowed to do that.\"}")
+        }
     }
 
     fn rest_pages() -> http.Response {

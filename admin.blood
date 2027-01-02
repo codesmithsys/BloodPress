@@ -194,14 +194,15 @@ pub fn profile(user: bloodpress.users.User, notice: str) -> http.Response needs 
 }
 
 /// Media library screen.
-pub fn media_library(user: bloodpress.users.User, notice: str) -> http.Response needs { sql.Db } fails { sql.Error } {
+pub fn media_library(user: bloodpress.users.User, notice: str) -> http.Response needs { sql.Db, std.sys.Random, std.sys.Clock, crypto.Crypto } fails { sql.Error, std.os.Errno, crypto.Error } {
     let attachments = bloodpress.media.list_attachments(1, 50)?
+    let upload_nonce = bloodpress.nonce.issue(user.id, "media-upload")?
+    let delete_nonce = bloodpress.nonce.issue(user.id, "media-delete")?
     let rows = ""
     for att in attachments {
-        rows.push("<tr><td><a href=\"/media/${att.id}\" target=\"_blank\">${bloodpress.bp.esc(att.filename)}</a></td><td>${bloodpress.bp.esc(att.mime_type)}</td><td><a href=\"/bp-admin/upload.php?delete=${att.id}\" class=\"trash\">Delete</a></td></tr>")
+        rows.push("<tr><td><a href=\"/media/${att.id}\" target=\"_blank\">${bloodpress.bp.esc(att.filename)}</a></td><td>${bloodpress.bp.esc(att.mime_type)}</td><td><form method=\"post\" action=\"/bp-admin/media-delete.php\" style=\"display:inline\"><input type=\"hidden\" name=\"action\" value=\"delete\"><input type=\"hidden\" name=\"id\" value=\"${att.id}\"><input type=\"hidden\" name=\"_bpnonce\" value=\"${delete_nonce}\"><button type=\"submit\" class=\"button-link-delete\" style=\"background:none;border:0;color:#b32d2e;cursor:pointer;padding:0;font:inherit;text-decoration:underline\">Delete</button></form></td></tr>")
     }
-    let content = "<div class=\"postbox\"><div class=\"inside\"><form method=\"post\" action=\"/bp-admin/upload.php\" enctype=\"multipart/form-data\"><p><input type=\"file\" name=\"file\" required></p><p><button type=\"submit\" class=\"button button-primary\">Upload</button></p></form></div></div><table class=\"bp-list-table widefat fixed striped\"><thead><tr><th>File</th><th>Type</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>"
-    let notice_html = if notice.len() > 0 { "<div id=\"message\" class=\"notice notice-success\"><p>${bloodpress.bp.esc(notice)}</p></div>" } else { "" }
+    let content = "<div class=\"postbox\"><div class=\"inside\"><form method=\"post\" action=\"/bp-admin/upload.php?_bpnonce=${upload_nonce}\" enctype=\"multipart/form-data\"><p><input type=\"file\" name=\"file\" required></p><p><button type=\"submit\" class=\"button button-primary\">Upload</button></p></form></div></div><table class=\"bp-list-table widefat fixed striped\"><thead><tr><th>File</th><th>Type</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>"
     let page = shell("Media", user, "upload.php", notice, move content)?
     bloodpress.bp.html(200u16, move page)
 }
